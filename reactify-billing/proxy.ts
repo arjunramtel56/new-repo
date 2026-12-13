@@ -1,0 +1,57 @@
+import { getSessionCookie } from "better-auth/cookies";
+import { NextRequest, NextResponse } from "next/server";
+
+// Next.js 16 proxy (same role as middleware.ts).
+// 1. Multi-tenant routing: shop.example.com -> /store/shop
+// 2. Fast session cookie check. Real role checks run in layouts.
+
+// Host names that belong to the app, not to a shop.
+const RESERVED_SUBDOMAINS = new Set(["www", "app", "admin", "api", "dashboard"]);
+// Paths that never belong to a storefront.
+const APP_PATHS = ["/dashboard", "/admin", "/api", "/login", "/register", "/invite", "/store"];
+
+function rootDomain() {
+  return process.env.NEXT_PUBLIC_ROOT_DOMAIN?.toLowerCase().replace(/:\d+$/, "") ?? null;
+}
+
+function storeSlugForHost(host: string) {
+  const root = rootDomain();
+  if (!root) return null;
+
+  const hostname = host.toLowerCase().split(":")[0];
+  if (hostname === root || !hostname.endsWith(`.${root}`)) return null;
+
+  const sub = hostname.slice(0, -(root.length + 1));
+  if (!sub || sub.includes(".") || RESERVED_SUBDOMAINS.has(sub)) return null;
+  return sub;
+}
+
+export function proxy(request: NextRequest) {
+  const { pathname, search } = request.nextUrl;
+
+  const slug = storeSlugForHost(request.headers.get("host") ?? "");
+  if (slug && !APP_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
+    const url = new URL(`/store/${slug}${pathname === "/" ? "" : pathname}${search}`, request.url);
+    return NextResponse.rewrite(url);
+  }
+
+  const sessionCookie = getSessionCookie(request);
+  const needsAuth =
+    pathname.startsWith("/dashboard") || pathname.startsWith("/admin");
+
+  if (!sessionCookie && needsAuth) {
+    const url = new URL("/login", request.url);
+    url.searchParams.set("next", pathname);
+    return NextResponse.redirect(url);
+  }
+
+  if (sessionCookie && (pathname === "/login" || pathname === "/register")) {
+    return NextResponse.redirect(new URL("/dashboard", request.url));
+  }
+
+  return NextResponse.next();
+}
+
+export const config = {
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.[a-zA-Z0-9]+$).*)"],
+};

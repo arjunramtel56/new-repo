@@ -1,0 +1,60 @@
+# Self-host on a server in Nepal. Put secrets in .env, never in this file.
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-reactify}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-reactify}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./backups:/backups
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-reactify}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-reactify}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-reactify}?schema=public
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in .env}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL}
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL}
+      NEXT_PUBLIC_ROOT_DOMAIN: ${NEXT_PUBLIC_ROOT_DOMAIN}
+      ESEWA_MERCHANT_CODE: ${ESEWA_MERCHANT_CODE:-}
+      ESEWA_SECRET_KEY: ${ESEWA_SECRET_KEY:-}
+      KHALTI_SECRET_KEY: ${KHALTI_SECRET_KEY:-}
+      FONEPAY_MERCHANT_CODE: ${FONEPAY_MERCHANT_CODE:-}
+      FONEPAY_SECRET_KEY: ${FONEPAY_SECRET_KEY:-}
+      SMS_PROVIDER: ${SMS_PROVIDER:-}
+      SMS_API_TOKEN: ${SMS_API_TOKEN:-}
+      SMS_FROM_IDENTITY: ${SMS_FROM_IDENTITY:-Reactify}
+    ports:
+      - "3000:3000"
+
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./backups:/backups
+      - ./scripts:/scripts:ro
+    entrypoint: >
+      sh -c 'while true; do
+        sleep 86400;
+        sh /scripts/backup.sh db ${POSTGRES_USER:-reactify} ${POSTGRES_DB:-reactify};
+      done'
+
+volumes:
+  pgdata:
