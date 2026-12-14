@@ -5,6 +5,9 @@ Last updated: 13 December 2026.
 This page is the single list of what the system must do. Each line shows the
 status and where to find it. Status words: **Done**, **Partly**, **Open**.
 
+See also `docs/04-nepal-market.md` for the IRD rules and competitor prices, and
+`docs/05-facilities.md` for the full facility list with its status.
+
 ## Stack and shape
 
 | Requirement | Status | Where |

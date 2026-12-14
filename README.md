@@ -31,4 +31,7 @@ npm run dev
 ## Docs
 
 - [Requirements and status](docs/01-requirements.md)
+- [Database schema](docs/02-schema.md)
 - [Audit report](docs/03-audit.md)
+- [Nepal market research](docs/04-nepal-market.md)
+- [All facilities of a billing system](docs/05-facilities.md)

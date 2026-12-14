@@ -128,6 +128,10 @@ store page. A custom domain from the dashboard also lands on the same store.
   and the page or file that holds it. Start here.
 - `docs/02-schema.md` — database tables and the rules kept in the database.
 - `docs/03-audit.md` — audit results, fixed defects and open risks.
+- `docs/04-nepal-market.md` — Nepal market research: IRD rules, thresholds,
+  fines, competitor prices and what to build next.
+- `docs/05-facilities.md` — every facility of a billing system, with the status
+  in this project.
 
 ## Rules
 
