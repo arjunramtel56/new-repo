@@ -108,6 +108,10 @@ async function savePosSale(input: {
     customerId = customer?.id ?? null;
   }
 
+  if (payments.length === 0 && !customerId) {
+    throw new Error("Choose a customer for a credit sale.");
+  }
+
   // 10% off the VAT when the whole bill is paid by a digital method.
   const paidTotal = payments.reduce((sum, payment) => sum + payment.amountPaisa, 0);
   const maxVatDiscount = digitalVatDiscount(totals.vatPaisa);

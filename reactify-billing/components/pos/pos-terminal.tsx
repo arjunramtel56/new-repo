@@ -56,6 +56,7 @@ export function PosTerminal({
   const [lines, setLines] = useState<Line[]>([]);
   const [invoiceDiscount, setInvoiceDiscount] = useState("");
   const [customerId, setCustomerId] = useState("");
+  const [creditSale, setCreditSale] = useState(false);
   const [cashAmount, setCashAmount] = useState("");
   const [digitalAmount, setDigitalAmount] = useState("");
   const [digitalMethod, setDigitalMethod] = useState<(typeof METHODS)[number]["value"]>("ESEWA");
@@ -166,29 +167,41 @@ export function PosTerminal({
   // the bill amount or the discounted amount in the Digital box.
   const maxVatDiscount = vatRegistered ? digitalVatDiscount(totals.vatPaisa) : 0;
   const paidAllDigital =
+    !creditSale &&
     cashPaisa === 0 &&
     digitalPaisa > 0 &&
     digitalPaisa >= totals.totalPaisa - maxVatDiscount;
   const vatDiscountPaisa = paidAllDigital ? maxVatDiscount : 0;
   const total = totals.totalPaisa - vatDiscountPaisa;
-  const paid = cashPaisa + digitalPaisa === 0 ? total : Math.min(total, cashPaisa + digitalPaisa);
-  const due = Math.max(0, total - paid);
+  const paid = creditSale
+    ? 0
+    : cashPaisa + digitalPaisa === 0
+      ? total
+      : Math.min(total, cashPaisa + digitalPaisa);
+  const due = creditSale ? 0 : Math.max(0, total - paid);
 
   const payments: PosPayment[] = [];
-  const cashPay = Math.min(cashPaisa, total);
-  if (cashPay > 0) payments.push({ method: "CASH", amountPaisa: cashPay });
-  if (digitalPaisa > 0) {
-    const digitalPay = Math.min(digitalPaisa, Math.max(0, total - cashPay));
-    if (digitalPay > 0) {
-      payments.push({ method: digitalMethod, amountPaisa: digitalPay, reference: reference || undefined });
+  if (!creditSale) {
+    const cashPay = Math.min(cashPaisa, total);
+    if (cashPay > 0) payments.push({ method: "CASH", amountPaisa: cashPay });
+    if (digitalPaisa > 0) {
+      const digitalPay = Math.min(digitalPaisa, Math.max(0, total - cashPay));
+      if (digitalPay > 0) {
+        payments.push({ method: digitalMethod, amountPaisa: digitalPay, reference: reference || undefined });
+      }
     }
+    if (payments.length === 0 && total > 0) payments.push({ method: "CASH", amountPaisa: total });
   }
-  if (payments.length === 0 && total > 0) payments.push({ method: "CASH", amountPaisa: total });
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     if (lines.length === 0) {
       event.preventDefault();
       setMessage("Add at least one item.");
+      return;
+    }
+    if (creditSale && !customerId) {
+      event.preventDefault();
+      setMessage("Choose a customer for a credit sale.");
       return;
     }
     if (due > 0) {
@@ -391,6 +404,21 @@ export function PosTerminal({
               </select>
             </div>
 
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={creditSale}
+                onChange={(event) => setCreditSale(event.target.checked)}
+                className="size-4 rounded border-input"
+              />
+              Credit sale (pay later)
+            </label>
+            {creditSale ? (
+              <p className="text-xs text-muted-foreground">
+                No payment now. The bill goes to the customer&apos;s udharo ledger.
+              </p>
+            ) : null}
+
             <div className="space-y-1 rounded-md bg-muted/50 p-3 text-sm">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Subtotal</span>
@@ -426,8 +454,14 @@ export function PosTerminal({
                 <span>NPR {npr(total)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">Due</span>
-                <span className={due > 0 ? "text-amber-700" : "text-emerald-700"}>{npr(due)}</span>
+                <span className="text-muted-foreground">
+                  {creditSale ? "On credit" : "Due"}
+                </span>
+                <span
+                  className={creditSale || due > 0 ? "text-amber-700" : "text-emerald-700"}
+                >
+                  {npr(creditSale ? total : due)}
+                </span>
               </div>
             </div>
 
@@ -447,18 +481,20 @@ export function PosTerminal({
                 <Label htmlFor="cash">Cash</Label>
                 <Input
                   id="cash"
-                  value={cashAmount}
+                  value={creditSale ? "" : cashAmount}
                   onChange={(event) => setCashAmount(event.target.value)}
+                  disabled={creditSale}
                   inputMode="decimal"
-                  placeholder={npr(total)}
+                  placeholder={creditSale ? "Not paid now" : npr(total)}
                 />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="digital">Digital</Label>
                 <Input
                   id="digital"
-                  value={digitalAmount}
+                  value={creditSale ? "" : digitalAmount}
                   onChange={(event) => setDigitalAmount(event.target.value)}
+                  disabled={creditSale}
                   inputMode="decimal"
                   placeholder="0.00"
                 />
@@ -511,7 +547,7 @@ export function PosTerminal({
               className="w-full bg-emerald-700 hover:bg-emerald-800"
               disabled={lines.length === 0}
             >
-              Charge NPR {npr(total)} and print
+              {creditSale ? `Save credit sale NPR ${npr(total)}` : `Charge NPR ${npr(total)} and print`}
             </Button>
             {message ? <p className="text-xs text-muted-foreground">{message}</p> : null}
           </CardContent>
