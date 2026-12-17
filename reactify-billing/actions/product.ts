@@ -135,6 +135,7 @@ export async function adjustStock(formData: FormData) {
   const { organization } = await requireBusiness();
   const id = text(formData, "id");
   const delta = Number(text(formData, "delta"));
+  const note = text(formData, "note");
   const product = await prisma.product.findFirst({
     where: { id, businessId: organization.id },
   });
@@ -142,6 +143,7 @@ export async function adjustStock(formData: FormData) {
   if (!Number.isFinite(delta) || delta === 0) {
     go("/dashboard/stock", "Enter a quantity to add or remove.");
   }
+  if (!note) go("/dashboard/stock", "Write a reason for the adjustment.");
 
   const next = Number(product.stockQty) + delta;
   if (next < 0) go("/dashboard/stock", "Stock cannot be negative.");
@@ -157,10 +159,11 @@ export async function adjustStock(formData: FormData) {
         productId: product.id,
         type: "ADJUSTMENT",
         qtyDelta: delta,
-        note: text(formData, "note") || "Manual adjustment",
+        note: note.slice(0, 300),
       },
     });
   });
   revalidatePath("/dashboard/stock");
+  revalidatePath("/dashboard/stock/movements");
   revalidatePath("/dashboard/products");
 }

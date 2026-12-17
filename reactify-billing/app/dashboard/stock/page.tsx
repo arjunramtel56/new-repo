@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { requireBusiness } from "@/lib/tenant";
 import { adjustStock } from "@/actions/product";
@@ -32,11 +33,16 @@ export default async function StockPage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Stock</h1>
-        <p className="text-sm text-muted-foreground">
-          Issued invoices lower stock. Credit notes with restock add it back.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Stock</h1>
+          <p className="text-sm text-muted-foreground">
+            Issued invoices lower stock. Credit notes with restock add it back.
+          </p>
+        </div>
+        <Button asChild variant="outline">
+          <Link href="/dashboard/stock/movements">Stock movements</Link>
+        </Button>
       </div>
 
       <ErrorAlert message={error} />
@@ -73,14 +79,23 @@ export default async function StockPage({
                       )}
                     </TableCell>
                     <TableCell>
-                      <form action={adjustStock} className="flex items-center gap-2">
+                      <form action={adjustStock} className="flex flex-wrap items-center gap-2">
                         <input type="hidden" name="id" value={product.id} />
                         <Input
                           name="delta"
                           type="number"
                           step="0.001"
                           placeholder="+10 or -2"
+                          aria-label="Quantity change"
                           className="w-32"
+                        />
+                        <Input
+                          name="note"
+                          placeholder="Reason"
+                          aria-label="Reason"
+                          required
+                          maxLength={300}
+                          className="w-44"
                         />
                         <Button type="submit" variant="outline" size="sm">
                           Apply
