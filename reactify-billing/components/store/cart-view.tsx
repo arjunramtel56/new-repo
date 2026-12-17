@@ -6,6 +6,11 @@ import { toast } from "sonner";
 import { placeOrder } from "@/actions/checkout";
 import { formatPaisa } from "@/lib/money";
 import { readCart, writeCart, type CartItem } from "@/components/store/add-to-cart";
+import {
+  deliveryChargeForDistrict,
+  districtChoices,
+  type DeliveryZoneOption,
+} from "@/lib/delivery";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -20,6 +25,7 @@ export function CartView({
   fonepayEnabled,
   deliveryChargePaisa,
   freeAbovePaisa,
+  zones,
   error,
 }: {
   slug: string;
@@ -29,10 +35,12 @@ export function CartView({
   fonepayEnabled: boolean;
   deliveryChargePaisa: number;
   freeAbovePaisa: number | null;
+  zones: DeliveryZoneOption[];
   error?: string;
 }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [district, setDistrict] = useState("");
 
   useEffect(() => {
     function sync() {
@@ -72,11 +80,13 @@ export function CartView({
   }
 
   const subtotal = items.reduce((sum, item) => sum + item.pricePaisa * item.quantity, 0);
-  const deliveryPaisa =
-    freeAbovePaisa !== null && subtotal >= freeAbovePaisa
-      ? 0
-      : Math.max(0, deliveryChargePaisa);
-  const total = subtotal + deliveryPaisa;
+  const districts = districtChoices(zones);
+  const hasZones = zones.length > 0;
+  const deliveryPaisa = deliveryChargeForDistrict(zones, district, subtotal, {
+    chargePaisa: deliveryChargePaisa,
+    freeAbovePaisa,
+  });
+  const total = subtotal + (deliveryPaisa ?? 0);
   const methods = [
     ...(codEnabled ? [{ value: "COD", label: "Cash on delivery" }] : []),
     ...(esewaEnabled ? [{ value: "ESEWA", label: "eSewa" }] : []),
@@ -117,9 +127,15 @@ export function CartView({
           </div>
           <div className="flex justify-between text-sm">
             <span className="text-muted-foreground">Delivery</span>
-            <span>{deliveryPaisa === 0 ? "Free" : formatPaisa(deliveryPaisa)}</span>
+            <span>
+              {deliveryPaisa === null
+                ? "Choose district"
+                : deliveryPaisa === 0
+                  ? "Free"
+                  : formatPaisa(deliveryPaisa)}
+            </span>
           </div>
-          {freeAbovePaisa !== null && deliveryPaisa > 0 ? (
+          {!hasZones && freeAbovePaisa !== null && deliveryPaisa !== null && deliveryPaisa > 0 ? (
             <p className="text-xs text-muted-foreground">
               Free delivery above {formatPaisa(freeAbovePaisa)}.
             </p>
@@ -170,6 +186,29 @@ export function CartView({
                 <Label htmlFor="address">Delivery address</Label>
                 <Textarea id="address" name="address" rows={2} required />
               </div>
+              {hasZones ? (
+                <div className="space-y-2">
+                  <Label htmlFor="district">District</Label>
+                  <select
+                    id="district"
+                    name="district"
+                    required
+                    value={district}
+                    onChange={(event) => setDistrict(event.target.value)}
+                    className="flex h-8 w-full rounded-lg border border-input bg-transparent px-2 text-sm"
+                  >
+                    <option value="">Choose your district</option>
+                    {districts.map((name) => (
+                      <option key={name} value={name}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="text-xs text-muted-foreground">
+                    The delivery charge depends on your district.
+                  </p>
+                </div>
+              ) : null}
               <div className="space-y-2">
                 <Label htmlFor="notes">Notes</Label>
                 <Input id="notes" name="notes" />

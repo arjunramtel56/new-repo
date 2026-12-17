@@ -2,7 +2,14 @@ import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { requireBusiness } from "@/lib/tenant";
 import { updateStorefront } from "@/actions/business";
-import { updateLegalInfo, updateStoreConfig, updateStoreDomain } from "@/actions/store-config";
+import {
+  createDeliveryZone,
+  deleteDeliveryZone,
+  updateLegalInfo,
+  updateStoreConfig,
+  updateStoreDomain,
+} from "@/actions/store-config";
+import { formatPaisa } from "@/lib/money";
 import { ErrorAlert } from "@/components/error-alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -27,9 +34,13 @@ export default async function StorefrontSettingsPage({
   const { organization, role } = await requireBusiness();
   const { error } = await searchParams;
 
-  const [storefront, config] = await Promise.all([
+  const [storefront, config, zones] = await Promise.all([
     prisma.storefront.findUnique({ where: { businessId: organization.id } }),
     prisma.storeConfig.findUnique({ where: { businessId: organization.id } }),
+    prisma.deliveryZone.findMany({
+      where: { businessId: organization.id },
+      orderBy: { name: "asc" },
+    }),
   ]);
 
   if (role !== "owner") {
@@ -168,6 +179,102 @@ export default async function StorefrontSettingsPage({
             <Button type="submit" className="bg-emerald-700 hover:bg-emerald-800">
               Save storefront
             </Button>
+          </form>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Delivery zones</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <p className="text-sm text-muted-foreground">
+            A zone sets the delivery charge for one or more districts. Checkout uses
+            the zone that matches the customer&apos;s district. If there are no zones,
+            checkout uses the flat delivery charge above.
+          </p>
+
+          {zones.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No delivery zones yet.</p>
+          ) : (
+            <ul className="space-y-2">
+              {zones.map((zone) => (
+                <li
+                  key={zone.id}
+                  className="flex flex-wrap items-start justify-between gap-2 rounded-md border p-3 text-sm"
+                >
+                  <div className="space-y-1">
+                    <p className="font-medium">
+                      {zone.name}
+                      {!zone.isActive ? (
+                        <span className="ml-2 text-xs text-muted-foreground">(paused)</span>
+                      ) : null}
+                    </p>
+                    <p className="text-muted-foreground">{zone.districts.join(", ")}</p>
+                    <p>
+                      Charge: {formatPaisa(zone.chargePaisa)}
+                      {zone.freeAbovePaisa !== null
+                        ? ` · Free above ${formatPaisa(zone.freeAbovePaisa)}`
+                        : ""}
+                    </p>
+                  </div>
+                  <form action={deleteDeliveryZone}>
+                    <input type="hidden" name="id" value={zone.id} />
+                    <Button type="submit" variant="ghost" size="sm">
+                      Delete
+                    </Button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <form action={createDeliveryZone} className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="zoneName">Zone name</Label>
+              <Input id="zoneName" name="name" required placeholder="Kathmandu valley" />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="zoneDistricts">Districts (comma separated)</Label>
+              <Input
+                id="zoneDistricts"
+                name="districts"
+                required
+                placeholder="Kathmandu, Lalitpur, Bhaktapur"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="zoneCharge">Charge (NPR)</Label>
+              <Input
+                id="zoneCharge"
+                name="charge"
+                inputMode="decimal"
+                placeholder="100"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="zoneFreeAbove">Free above (NPR)</Label>
+              <Input
+                id="zoneFreeAbove"
+                name="freeAbove"
+                inputMode="decimal"
+                placeholder="Leave empty for none"
+              />
+            </div>
+            <label className="flex items-center gap-2 text-sm sm:col-span-2">
+              <input
+                type="checkbox"
+                name="isActive"
+                defaultChecked
+                className="size-4 rounded border-input"
+              />
+              Use this zone at checkout
+            </label>
+            <div className="sm:col-span-2">
+              <Button type="submit" className="bg-emerald-700 hover:bg-emerald-800">
+                Add zone
+              </Button>
+            </div>
           </form>
         </CardContent>
       </Card>

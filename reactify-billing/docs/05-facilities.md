@@ -131,10 +131,10 @@ works and the note says what is missing. **Open** means it is not built.
 | Shop page on a subdomain | Done | `proxy.ts` |
 | Shop page on a custom domain | Partly | domain is saved and shown in settings; `proxy.ts` does not route it |
 | Product list and product page | Done | `/store/[slug]` |
-| Category browse and store search | Open | no |
+| Category browse and store search | Done | `/store/[slug]` category chips and search box (name, SKU or description) |
 | Cart and checkout | Done | cart page |
-| Delivery charge and free-delivery limit | Done | storefront settings, checkout |
-| Delivery zones per district | Open | table only; no screen and checkout does not use it |
+| Delivery charge and free-delivery limit | Done | storefront settings, checkout; used when no active delivery zone matches |
+| Delivery zones per district | Done | `/dashboard/settings/storefront` adds and deletes zones; checkout asks for the district and uses the matching zone charge and free-above limit |
 | Coupon codes | Done | `/dashboard/coupons` |
 | Reviews with approval | Done | `/dashboard/reviews` |
 | Return request by the customer | Done | order page |

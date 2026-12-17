@@ -19,6 +19,18 @@ export default async function CartPage({
   });
   if (!organization) notFound();
 
+  const zones = await prisma.deliveryZone.findMany({
+    where: { businessId: organization.id, isActive: true },
+    orderBy: { name: "asc" },
+    select: {
+      id: true,
+      name: true,
+      districts: true,
+      chargePaisa: true,
+      freeAbovePaisa: true,
+    },
+  });
+
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-10">
       <h1 className="text-2xl font-semibold tracking-tight">Your cart</h1>
@@ -30,6 +42,7 @@ export default async function CartPage({
         fonepayEnabled={organization.storefront?.fonepayEnabled ?? false}
         deliveryChargePaisa={organization.storefront?.deliveryChargePaisa ?? 0}
         freeAbovePaisa={organization.storefront?.freeDeliveryAbovePaisa ?? null}
+        zones={zones}
         error={error}
       />
     </div>

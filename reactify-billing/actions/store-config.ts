@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireOwner } from "@/lib/tenant";
+import { nprToPaisa } from "@/lib/money";
 import type { Prisma } from "@/lib/generated/prisma/client";
 
 function text(formData: FormData, key: string) {
@@ -75,6 +76,57 @@ export async function updateLegalInfo(formData: FormData) {
     },
   });
 
+  revalidatePath("/dashboard/settings/storefront");
+  revalidatePath(`/store/${organization.slug}`);
+  redirect("/dashboard/settings/storefront");
+}
+
+/** Add a delivery zone for one or more districts. */
+export async function createDeliveryZone(formData: FormData) {
+  const { organization } = await requireOwner();
+  const back = "/dashboard/settings/storefront";
+  const name = text(formData, "name");
+  const districts = [
+    ...new Set(
+      text(formData, "districts")
+        .split(",")
+        .map((district) => district.trim())
+        .filter(Boolean),
+    ),
+  ];
+  if (!name) {
+    redirect(`${back}?error=${encodeURIComponent("Write a zone name.")}`);
+  }
+  if (districts.length === 0) {
+    redirect(`${back}?error=${encodeURIComponent("Add at least one district.")}`);
+  }
+
+  const chargePaisa = Math.max(0, nprToPaisa(text(formData, "charge") || "0"));
+  const freeRaw = text(formData, "freeAbove");
+  const freeAbovePaisa = freeRaw ? nprToPaisa(freeRaw) : null;
+
+  await prisma.deliveryZone.create({
+    data: {
+      businessId: organization.id,
+      name,
+      districts,
+      chargePaisa,
+      freeAbovePaisa: freeAbovePaisa && freeAbovePaisa > 0 ? freeAbovePaisa : null,
+      isActive: formData.get("isActive") !== null,
+    },
+  });
+
+  revalidatePath("/dashboard/settings/storefront");
+  revalidatePath(`/store/${organization.slug}`);
+  redirect(back);
+}
+
+export async function deleteDeliveryZone(formData: FormData) {
+  const { organization } = await requireOwner();
+  const id = text(formData, "id");
+  await prisma.deliveryZone.deleteMany({
+    where: { id, businessId: organization.id },
+  });
   revalidatePath("/dashboard/settings/storefront");
   revalidatePath(`/store/${organization.slug}`);
   redirect("/dashboard/settings/storefront");

@@ -7,6 +7,7 @@ import { nepaliFiscalYear } from "@/lib/datetime";
 import { nextDocNumber } from "@/lib/numbering";
 import { assertWithinLimit } from "@/lib/rbac";
 import { clientIp, rateLimit, waitText } from "@/lib/rate-limit";
+import { deliveryChargeForDistrict, findDeliveryZone } from "@/lib/delivery";
 
 type CartLine = { productId: string; quantity: number };
 
@@ -35,6 +36,7 @@ export async function placeOrder(formData: FormData) {
   const phone = text(formData, "phone");
   const address = text(formData, "address");
   const email = text(formData, "email");
+  const district = text(formData, "district");
   const notes = text(formData, "notes");
   const cart = parseCart(String(formData.get("cart") ?? "[]"));
 
@@ -109,13 +111,28 @@ export async function placeOrder(formData: FormData) {
   });
   const subtotalPaisa = totals.subtotalPaisa;
 
-  // Delivery charge comes from the store settings. A free-delivery limit wins.
-  const deliveryChargePaisa = organization.storefront?.deliveryChargePaisa ?? 0;
-  const freeAbovePaisa = organization.storefront?.freeDeliveryAbovePaisa ?? null;
+  // Delivery charge comes from the active zone for the chosen district.
+  // With no zones, the flat storefront charge and free-delivery limit apply.
+  const zones = await prisma.deliveryZone.findMany({
+    where: { businessId: organization.id, isActive: true },
+    orderBy: { name: "asc" },
+    select: {
+      id: true,
+      name: true,
+      districts: true,
+      chargePaisa: true,
+      freeAbovePaisa: true,
+    },
+  });
+  const matchedZone = zones.length > 0 ? findDeliveryZone(zones, district) : null;
+  if (zones.length > 0 && !matchedZone) {
+    redirect(`${back}?error=${encodeURIComponent("Choose a delivery district we serve.")}`);
+  }
   const shippingPaisa =
-    freeAbovePaisa !== null && subtotalPaisa >= freeAbovePaisa
-      ? 0
-      : Math.max(0, deliveryChargePaisa);
+    deliveryChargeForDistrict(zones, district, subtotalPaisa, {
+      chargePaisa: organization.storefront?.deliveryChargePaisa ?? 0,
+      freeAbovePaisa: organization.storefront?.freeDeliveryAbovePaisa ?? null,
+    }) ?? 0;
 
   const couponCode = text(formData, "coupon").toUpperCase();
 
@@ -208,7 +225,7 @@ export async function placeOrder(formData: FormData) {
           vatDiscountPaisa,
           shipName: name,
           shipPhone: phone,
-          shipAddress: address,
+          shipAddress: matchedZone ? `${address}, ${district}` : address,
           notes: notes || null,
           items: {
             create: lines.map((line) => ({
