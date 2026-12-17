@@ -35,7 +35,11 @@ export default async function DashboardPage() {
   ] = await Promise.all([
     prisma.invoice.count({ where: { businessId } }),
     prisma.invoice.aggregate({
-      where: { businessId, issuedAt: { gte: monthStart }, status: { not: "DRAFT" } },
+      where: {
+        businessId,
+        issuedAt: { gte: monthStart },
+        status: { notIn: ["DRAFT", "CANCELLED"] },
+      },
       _sum: { totalPaisa: true },
       _count: true,
     }),
@@ -185,7 +189,13 @@ export default async function DashboardPage() {
                     <TableCell>{invoice.customer?.name ?? "Walk-in"}</TableCell>
                     <TableCell>{formatDate(invoice.issuedAt ?? invoice.createdAt)}</TableCell>
                     <TableCell>
-                      <Badge variant="secondary">{invoice.status.replaceAll("_", " ")}</Badge>
+                      <Badge
+                        variant={
+                          invoice.status === "CANCELLED" ? "destructive" : "secondary"
+                        }
+                      >
+                        {invoice.status.replaceAll("_", " ")}
+                      </Badge>
                     </TableCell>
                     <TableCell className="text-right">
                       {formatPaisa(invoice.totalPaisa)}

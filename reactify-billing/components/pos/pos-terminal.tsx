@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Minus, Plus, Search, Trash2, Wifi, WifiOff } from "lucide-react";
 import { createPosSale, syncQueuedSale, type PosLine, type PosPayment } from "@/actions/pos";
 import { flushQueue, pendingCount, queueSale } from "@/lib/offline/pos-db";
-import { calcTotals } from "@/lib/vat";
+import { calcTotals, digitalVatDiscount } from "@/lib/vat";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -36,6 +36,7 @@ const METHODS = [
   { value: "KHALTI", label: "Khalti" },
   { value: "FONEPAY", label: "Fonepay" },
   { value: "CARD", label: "Card" },
+  { value: "BANK", label: "Bank transfer" },
 ] as const;
 
 function npr(paisa: number) {
@@ -157,17 +158,30 @@ export function PosTerminal({
   });
   const subtotal = totals.subtotalPaisa;
   const discountPaisa = totals.discountPaisa;
-  const total = totals.totalPaisa;
 
   const cashPaisa = Math.max(0, Math.round(Number(cashAmount || 0) * 100));
   const digitalPaisa = Math.max(0, Math.round(Number(digitalAmount || 0) * 100));
-  const paid = cashPaisa + digitalPaisa === 0 ? total : cashPaisa + digitalPaisa;
+
+  // A full digital payment gets 10% off the VAT. The cashier can type either
+  // the bill amount or the discounted amount in the Digital box.
+  const maxVatDiscount = vatRegistered ? digitalVatDiscount(totals.vatPaisa) : 0;
+  const paidAllDigital =
+    cashPaisa === 0 &&
+    digitalPaisa > 0 &&
+    digitalPaisa >= totals.totalPaisa - maxVatDiscount;
+  const vatDiscountPaisa = paidAllDigital ? maxVatDiscount : 0;
+  const total = totals.totalPaisa - vatDiscountPaisa;
+  const paid = cashPaisa + digitalPaisa === 0 ? total : Math.min(total, cashPaisa + digitalPaisa);
   const due = Math.max(0, total - paid);
 
   const payments: PosPayment[] = [];
-  if (cashPaisa > 0) payments.push({ method: "CASH", amountPaisa: cashPaisa });
+  const cashPay = Math.min(cashPaisa, total);
+  if (cashPay > 0) payments.push({ method: "CASH", amountPaisa: cashPay });
   if (digitalPaisa > 0) {
-    payments.push({ method: digitalMethod, amountPaisa: digitalPaisa, reference: reference || undefined });
+    const digitalPay = Math.min(digitalPaisa, Math.max(0, total - cashPay));
+    if (digitalPay > 0) {
+      payments.push({ method: digitalMethod, amountPaisa: digitalPay, reference: reference || undefined });
+    }
   }
   if (payments.length === 0 && total > 0) payments.push({ method: "CASH", amountPaisa: total });
 
@@ -401,6 +415,12 @@ export function PosTerminal({
                   </div>
                 )
               ) : null}
+              {vatDiscountPaisa > 0 ? (
+                <div className="flex justify-between text-emerald-700">
+                  <span>Digital payment VAT discount (10%)</span>
+                  <span>- {npr(vatDiscountPaisa)}</span>
+                </div>
+              ) : null}
               <div className="flex justify-between border-t pt-1 text-base font-semibold">
                 <span>Total</span>
                 <span>NPR {npr(total)}</span>
@@ -477,6 +497,14 @@ export function PosTerminal({
               <Label htmlFor="note">Note</Label>
               <Input id="note" value={note} onChange={(event) => setNote(event.target.value)} />
             </div>
+
+            {vatRegistered && maxVatDiscount > 0 ? (
+              <p className="text-xs text-muted-foreground">
+                Full payment by eSewa, Khalti, Fonepay, card or bank gets 10% off
+                VAT. Pay NPR {npr(totals.totalPaisa - maxVatDiscount)} and save NPR{" "}
+                {npr(maxVatDiscount)}.
+              </p>
+            ) : null}
 
             <Button
               type="submit"

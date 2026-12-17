@@ -5,7 +5,7 @@ import { requireBusiness } from "@/lib/tenant";
 import { formatPaisa } from "@/lib/money";
 import { formatDate, formatDateTime } from "@/lib/datetime";
 import { calcTotals } from "@/lib/vat";
-import { deleteDraftInvoice, issueInvoice } from "@/actions/invoice";
+import { cancelInvoice, deleteDraftInvoice, issueInvoice } from "@/actions/invoice";
 import { recordPayment } from "@/actions/payment";
 import { createCreditNote } from "@/actions/credit-note";
 import { ErrorAlert } from "@/components/error-alert";
@@ -58,7 +58,13 @@ export default async function InvoiceDetailPage({
 
   const balance = Math.max(0, invoice.totalPaisa - invoice.paidPaisa);
   const isDraft = invoice.status === "DRAFT";
-  const canPay = !isDraft && invoice.status !== "CREDITED" && balance > 0;
+  const isCancelled = invoice.status === "CANCELLED";
+  const canPay = !isDraft && invoice.status !== "CREDITED" && !isCancelled && balance > 0;
+  const canCancel =
+    !isDraft &&
+    !isCancelled &&
+    invoice.status !== "CREDITED" &&
+    invoice.paidPaisa === 0;
   const totals = calcTotals({
     lines: invoice.items.map((item) => ({
       quantity: Number(item.quantity),
@@ -77,7 +83,9 @@ export default async function InvoiceDetailPage({
         <div>
           <div className="flex items-center gap-3">
             <h1 className="text-2xl font-semibold tracking-tight">{invoice.number}</h1>
-            <Badge variant="secondary">{invoice.status.replaceAll("_", " ")}</Badge>
+            <Badge variant={isCancelled ? "destructive" : "secondary"}>
+              {invoice.status.replaceAll("_", " ")}
+            </Badge>
           </div>
           <p className="text-sm text-muted-foreground">
             Created {formatDateTime(invoice.createdAt)} by {invoice.createdBy.name}
@@ -132,6 +140,19 @@ export default async function InvoiceDetailPage({
       </div>
 
       <ErrorAlert message={error} />
+
+      {isCancelled ? (
+        <div className="rounded-lg border-2 border-red-300 bg-red-50 p-4 text-red-900">
+          <p className="text-lg font-bold uppercase tracking-wide">Cancelled invoice</p>
+          <p className="mt-1 text-sm">
+            <span className="font-semibold">Reason:</span> {invoice.cancelReason ?? "—"}
+          </p>
+          <p className="text-sm">
+            Cancelled on {formatDateTime(invoice.cancelledAt)}. This bill is not
+            valid for sale or VAT.
+          </p>
+        </div>
+      ) : null}
 
       <Card>
         <CardContent className="grid gap-6 pt-6 sm:grid-cols-2">
@@ -243,6 +264,12 @@ export default async function InvoiceDetailPage({
                 <span>{formatPaisa(invoice.vatPaisa)}</span>
               </div>
             )}
+            {invoice.vatDiscountPaisa > 0 ? (
+              <div className="flex justify-between text-emerald-700">
+                <span>Digital payment VAT discount (10%)</span>
+                <span>- {formatPaisa(invoice.vatDiscountPaisa)}</span>
+              </div>
+            ) : null}
             <div className="flex justify-between border-t pt-2 text-base font-semibold">
               <span>Total</span>
               <span>{formatPaisa(invoice.totalPaisa)}</span>
@@ -317,7 +344,7 @@ export default async function InvoiceDetailPage({
         </Card>
       ) : null}
 
-      {!isDraft ? (
+      {!isDraft && !isCancelled ? (
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Credit note</CardTitle>
@@ -358,6 +385,54 @@ export default async function InvoiceDetailPage({
             </p>
           </CardContent>
         </Card>
+      ) : null}
+
+      {canCancel ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Cancel this invoice</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <form action={cancelInvoice} className="grid gap-3 sm:grid-cols-6 sm:items-end">
+              <input type="hidden" name="id" value={invoice.id} />
+              <div className="space-y-2 sm:col-span-3">
+                <Label htmlFor="cancelReason">Reason</Label>
+                <Input
+                  id="cancelReason"
+                  name="reason"
+                  placeholder="Wrong customer name"
+                  maxLength={300}
+                  required
+                />
+              </div>
+              <div className="space-y-2 text-sm sm:col-span-2">
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    name="restock"
+                    defaultChecked
+                    className="size-4 rounded border-input"
+                  />
+                  Put items back in stock
+                </label>
+              </div>
+              <Button type="submit" variant="destructive">
+                Cancel invoice
+              </Button>
+            </form>
+            <p className="mt-2 text-xs text-muted-foreground">
+              Cancel is for an unpaid bill that should not count. The number stays
+              used and the bill stays in the list as Cancelled. If the customer
+              paid or returned goods, use a credit note instead.
+            </p>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {!isDraft && !isCancelled && invoice.status !== "CREDITED" && invoice.paidPaisa > 0 ? (
+        <p className="text-sm text-muted-foreground">
+          This invoice has a payment. Use a credit note to correct it.
+        </p>
       ) : null}
 
       <div className="grid gap-6 lg:grid-cols-2">

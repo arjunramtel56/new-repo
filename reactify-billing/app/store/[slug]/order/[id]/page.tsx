@@ -84,6 +84,12 @@ export default async function StoreOrderPage({
               <span>{formatPaisa(order.shippingPaisa)}</span>
             </div>
           ) : null}
+          {order.vatDiscountPaisa > 0 ? (
+            <div className="flex justify-between text-sm text-emerald-700">
+              <span>Digital payment VAT discount (10%)</span>
+              <span>- {formatPaisa(order.vatDiscountPaisa)}</span>
+            </div>
+          ) : null}
           <div className="flex justify-between border-t pt-3 font-semibold">
             <span>Total</span>
             <span>{formatPaisa(order.totalPaisa)}</span>

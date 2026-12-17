@@ -14,6 +14,20 @@ export function vatRateBpOf(value: unknown, fallback: number): number {
   return isVatRateBp(value) ? Number(value) : fallback;
 }
 
+// Nepal gives a 10% discount on the VAT amount when the whole bill is paid by
+// a digital method (wallet, card or bank).
+export const DIGITAL_VAT_DISCOUNT_BP = 1000;
+export const DIGITAL_PAYMENT_METHODS = ["ESEWA", "KHALTI", "FONEPAY", "CARD", "BANK"] as const;
+
+export function isDigitalPaymentMethod(method: string): boolean {
+  return (DIGITAL_PAYMENT_METHODS as readonly string[]).includes(method);
+}
+
+/** 10% of the VAT amount, rounded to the nearest paisa. */
+export function digitalVatDiscount(vatPaisa: number): number {
+  return Math.round((Math.max(0, vatPaisa) * DIGITAL_VAT_DISCOUNT_BP) / 10000);
+}
+
 export type TotalsInput = {
   lines: {
     quantity: number;

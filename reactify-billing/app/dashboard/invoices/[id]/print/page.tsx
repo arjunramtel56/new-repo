@@ -104,6 +104,7 @@ export default async function InvoicePrintPage({
   const roll = paper === "58mm" || paper === "80mm";
   // The first print is the original. Later prints are marked "Copy of Original".
   const isIssued = invoice.status !== "DRAFT";
+  const isCancelled = invoice.status === "CANCELLED";
   const isCopy =
     copy === "1" || (copy !== "0" && isIssued && invoice.printCount > 0);
   const base = `/dashboard/invoices/${invoice.id}/print`;
@@ -199,6 +200,20 @@ export default async function InvoicePrintPage({
           </p>
         ) : null}
 
+        {isCancelled ? (
+          <div className="mb-1 border-2 border-black py-1 text-center">
+            <p className="text-base font-bold uppercase tracking-[0.3em]">
+              Cancelled
+            </p>
+            <p className="text-[10px]">Reason: {invoice.cancelReason ?? "—"}</p>
+            {invoice.cancelledAt ? (
+              <p className="text-[10px]">
+                Cancelled on {formatBs(invoice.cancelledAt)} ({formatDate(invoice.cancelledAt)})
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
         <div className="text-center">
           <p className="text-base font-bold">{organization.name}</p>
           {organization.address ? <p>{organization.address}</p> : null}
@@ -290,6 +305,12 @@ export default async function InvoicePrintPage({
               <span>0.00</span>
             </div>
           )}
+          {invoice.vatDiscountPaisa > 0 ? (
+            <div className="flex justify-between">
+              <span>Digital payment VAT discount (10%)</span>
+              <span>- {(invoice.vatDiscountPaisa / 100).toFixed(2)}</span>
+            </div>
+          ) : null}
           <div className="flex justify-between border-t border-black pt-1 text-sm font-bold">
             <span>Total NPR</span>
             <span>{(invoice.totalPaisa / 100).toFixed(2)}</span>

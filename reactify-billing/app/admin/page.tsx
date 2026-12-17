@@ -21,7 +21,7 @@ export default async function AdminHomePage() {
     prisma.user.count(),
     prisma.plan.count({ where: { isActive: true } }),
     prisma.invoice.aggregate({
-      where: { status: { not: "DRAFT" } },
+      where: { status: { notIn: ["DRAFT", "CANCELLED"] } },
       _sum: { totalPaisa: true },
       _count: true,
     }),

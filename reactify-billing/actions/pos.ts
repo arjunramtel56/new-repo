@@ -3,7 +3,13 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
-import { calcTotals, VAT_RATE_BP, vatRateBpOf } from "@/lib/vat";
+import {
+  calcTotals,
+  digitalVatDiscount,
+  isDigitalPaymentMethod,
+  VAT_RATE_BP,
+  vatRateBpOf,
+} from "@/lib/vat";
 import { nepaliFiscalYear } from "@/lib/datetime";
 import { nextDocNumber } from "@/lib/numbering";
 import { requireBusiness } from "@/lib/tenant";
@@ -100,11 +106,17 @@ async function savePosSale(input: {
     customerId = customer?.id ?? null;
   }
 
-  const paidPaisa = Math.min(
-    totals.totalPaisa,
-    payments.reduce((sum, payment) => sum + payment.amountPaisa, 0),
-  );
-  const status = paidPaisa >= totals.totalPaisa ? "PAID" : paidPaisa > 0 ? "PARTIALLY_PAID" : "ISSUED";
+  // 10% off the VAT when the whole bill is paid by a digital method.
+  const paidTotal = payments.reduce((sum, payment) => sum + payment.amountPaisa, 0);
+  const maxVatDiscount = digitalVatDiscount(totals.vatPaisa);
+  const paidAllDigital =
+    payments.length > 0 &&
+    payments.every((payment) => isDigitalPaymentMethod(payment.method)) &&
+    paidTotal >= totals.totalPaisa - maxVatDiscount;
+  const vatDiscountPaisa = paidAllDigital ? maxVatDiscount : 0;
+  const totalPaisa = totals.totalPaisa - vatDiscountPaisa;
+  const paidPaisa = Math.min(totalPaisa, paidTotal);
+  const status = paidPaisa >= totalPaisa ? "PAID" : paidPaisa > 0 ? "PARTIALLY_PAID" : "ISSUED";
   const issuedAt = new Date();
   const fiscalYear = nepaliFiscalYear(issuedAt);
 
@@ -123,7 +135,8 @@ async function savePosSale(input: {
         discountPaisa: totals.discountPaisa,
         taxablePaisa: totals.taxablePaisa,
         vatPaisa: totals.vatPaisa,
-        totalPaisa: totals.totalPaisa,
+        vatDiscountPaisa,
+        totalPaisa,
         paidPaisa,
         notes: input.note?.slice(0, 500) || null,
         createdById: session.user.id,
@@ -174,14 +187,20 @@ async function savePosSale(input: {
       });
     }
 
+    // Payment rows never add up to more than the bill, even if the cashier
+    // typed the amount before the VAT discount.
+    let unpaid = totalPaisa;
     for (const payment of payments) {
+      const amountPaisa = Math.min(payment.amountPaisa, unpaid);
+      if (amountPaisa <= 0) continue;
+      unpaid -= amountPaisa;
       await tx.payment.create({
         data: {
           businessId: organization.id,
           invoiceId: invoice.id,
           method: payment.method as Method,
           status: "PAID",
-          amountPaisa: payment.amountPaisa,
+          amountPaisa,
           reference: payment.reference,
           createdById: session.user.id,
         },
@@ -195,14 +214,14 @@ async function savePosSale(input: {
         select: { balanceAfterPaisa: true },
       });
       let balance = last?.balanceAfterPaisa ?? 0;
-      balance += totals.totalPaisa;
+      balance += totalPaisa;
       await tx.customerLedgerEntry.create({
         data: {
           businessId: organization.id,
           customerId,
           invoiceId: invoice.id,
           type: "SALE",
-          amountPaisa: totals.totalPaisa,
+          amountPaisa: totalPaisa,
           balanceAfterPaisa: balance,
           note: `Invoice ${number}`,
           occurredAt: issuedAt,
@@ -234,7 +253,8 @@ async function savePosSale(input: {
         entityId: invoice.id,
         meta: {
           number,
-          totalPaisa: totals.totalPaisa,
+          totalPaisa,
+          vatDiscountPaisa,
           bsDate: toBs(issuedAt).label,
           methods: payments.map((payment) => payment.method),
         },

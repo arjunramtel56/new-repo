@@ -21,14 +21,14 @@ today. Status words: **Done**, **Partly**, **Open**.
 | Hold and resume a bill | Open | no |
 | Return and refund with credit note | Done | `/dashboard/credit-notes` |
 | Debit note | Open | no |
-| Invoice cancel with reason and a cancelled list | Partly | credit note only |
+| Invoice cancel with reason and a cancelled list | Done | invoice page, `/dashboard/invoices?status=CANCELLED` |
 | Issued invoice locked from edit and delete | Done | app guard and database trigger |
 | Reprint marked "Copy of Original" | Done | print page `copy` switch |
 | Store the print count | Done | `invoice.printCount`, print page |
 | Bill in words | Done | print page |
 | QR code on the bill | Open | Code 128 barcode only |
 | Abbreviated tax invoice up to NPR 10,000 | Open | no |
-| Digital-payment VAT discount (10% of VAT) | Open | no |
+| Digital-payment VAT discount (10% of VAT) | Done | POS, store checkout, invoice page, print, `lib/vat.ts` |
 | HS code on a line | Open | no |
 | Recurring invoice | Open | no |
 | Quotation and proforma | Open | no |
@@ -157,8 +157,7 @@ today. Status words: **Done**, **Partly**, **Open**.
 ## The short list to make this sellable
 
 1. CBMS connection with a queue and a sync screen.
-2. Digital-payment VAT discount (10% of VAT).
-3. Cancel with reason, cancelled and corrected reports.
+2. Corrected reports.
 4. Annex 6 formats, sales book, PDF export and a backup button.
 5. Nepali labels.
 6. Batch and expiry.

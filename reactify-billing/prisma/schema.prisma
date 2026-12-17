@@ -14,6 +14,7 @@ enum InvoiceStatus {
   PARTIALLY_PAID
   PAID
   CREDITED
+  CANCELLED
 }
 
 enum PaymentMethod {
@@ -571,9 +572,12 @@ model Invoice {
   discountPaisa Int           @default(0)
   taxablePaisa  Int           @default(0)
   vatPaisa      Int           @default(0)
+  vatDiscountPaisa Int        @default(0)
   totalPaisa    Int           @default(0)
   paidPaisa     Int           @default(0)
   printCount    Int           @default(0)
+  cancelReason  String?
+  cancelledAt   DateTime?
   notes         String?
   createdById   String
   createdAt     DateTime      @default(now())
@@ -716,6 +720,7 @@ model Order {
   discountPaisa Int           @default(0)
   shippingPaisa Int           @default(0)
   vatPaisa      Int           @default(0)
+  vatDiscountPaisa Int        @default(0)
   totalPaisa    Int           @default(0)
   shipName      String
   shipPhone     String

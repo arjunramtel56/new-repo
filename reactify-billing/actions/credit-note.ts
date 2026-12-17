@@ -31,6 +31,7 @@ export async function createCreditNote(formData: FormData) {
       });
       if (!invoice) throw new Error("Invoice not found.");
       if (invoice.status === "DRAFT") throw new Error("Issue the invoice first.");
+      if (invoice.status === "CANCELLED") throw new Error("This invoice is cancelled.");
 
       const credited = invoice.creditNotes.reduce((sum, note) => sum + note.amountPaisa, 0);
       const amountPaisa = wholeInvoice

@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
-import { calcTotals, VAT_RATE_BP } from "@/lib/vat";
+import { calcTotals, digitalVatDiscount, VAT_RATE_BP } from "@/lib/vat";
 import { nepaliFiscalYear } from "@/lib/datetime";
 import { nextDocNumber } from "@/lib/numbering";
 import { assertWithinLimit } from "@/lib/rbac";
@@ -158,11 +158,15 @@ export async function placeOrder(formData: FormData) {
         });
       }
 
-      const grandTotalPaisa = Math.max(0, subtotalPaisa - discountPaisa) + shippingPaisa;
       const amountAfterDiscount = Math.max(0, subtotalPaisa - discountPaisa);
       const vatIncludedPaisa = vatRateBp
         ? Math.round((amountAfterDiscount * vatRateBp) / (10000 + vatRateBp))
         : 0;
+      // Digital wallet payments get 10% off the VAT part. Delivery is not discounted.
+      const vatDiscountPaisa = ["ESEWA", "KHALTI", "FONEPAY"].includes(method)
+        ? digitalVatDiscount(vatIncludedPaisa)
+        : 0;
+      const grandTotalPaisa = amountAfterDiscount + shippingPaisa - vatDiscountPaisa;
 
       let customer = await tx.customer.findFirst({
         where: { businessId: organization.id, phone },
@@ -201,6 +205,7 @@ export async function placeOrder(formData: FormData) {
           shippingPaisa,
           totalPaisa: grandTotalPaisa,
           vatPaisa: vatIncludedPaisa,
+          vatDiscountPaisa,
           shipName: name,
           shipPhone: phone,
           shipAddress: address,

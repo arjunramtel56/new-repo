@@ -25,6 +25,7 @@ const filters = [
   { key: "PARTIALLY_PAID", label: "Part paid" },
   { key: "PAID", label: "Paid" },
   { key: "CREDITED", label: "Credited" },
+  { key: "CANCELLED", label: "Cancelled" },
 ];
 
 export default async function InvoicesPage({
@@ -46,11 +47,15 @@ export default async function InvoicesPage({
     take: 200,
   });
 
+  // Cancelled bills stay in the list but do not count as sales or dues.
   const totals = invoices.reduce(
-    (sum, invoice) => ({
-      total: sum.total + invoice.totalPaisa,
-      due: sum.due + Math.max(0, invoice.totalPaisa - invoice.paidPaisa),
-    }),
+    (sum, invoice) =>
+      invoice.status === "CANCELLED"
+        ? sum
+        : {
+            total: sum.total + invoice.totalPaisa,
+            due: sum.due + Math.max(0, invoice.totalPaisa - invoice.paidPaisa),
+          },
     { total: 0, due: 0 },
   );
 
@@ -118,12 +123,23 @@ export default async function InvoicesPage({
                         {invoice.number}
                       </Link>
                     </TableCell>
-                    <TableCell>{invoice.customer?.name ?? "Walk-in"}</TableCell>
+                    <TableCell>
+                      {invoice.customer?.name ?? "Walk-in"}
+                      {invoice.status === "CANCELLED" ? (
+                        <p className="text-xs text-red-700">
+                          Cancelled: {invoice.cancelReason ?? "—"}
+                        </p>
+                      ) : null}
+                    </TableCell>
                     <TableCell>
                       {formatDate(invoice.issuedAt ?? invoice.createdAt)}
                     </TableCell>
                     <TableCell>
-                      <Badge variant="secondary">
+                      <Badge
+                        variant={
+                          invoice.status === "CANCELLED" ? "destructive" : "secondary"
+                        }
+                      >
                         {invoice.status.replaceAll("_", " ")}
                       </Badge>
                     </TableCell>

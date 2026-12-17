@@ -1,8 +1,12 @@
 // Nepal VAT helpers. 13% is the standard rate, 5% and 0% are also allowed.
 export {
+  DIGITAL_PAYMENT_METHODS,
+  DIGITAL_VAT_DISCOUNT_BP,
   VAT_RATE_BP,
   VAT_RATES_BP,
   calcTotals,
+  digitalVatDiscount,
+  isDigitalPaymentMethod,
   isVatRateBp,
   vatRateBpOf,
 } from "../vat";

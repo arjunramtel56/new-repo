@@ -314,6 +314,121 @@ export async function issueInvoice(formData: FormData) {
   redirect(`/dashboard/invoices/${id}`);
 }
 
+// Cancel an unpaid issued invoice with a reason. The number stays used and the
+// bill remains in the list as CANCELLED. Paid invoices use a credit note.
+export async function cancelInvoice(formData: FormData) {
+  const { organization, session } = await requireBusiness();
+  const id = text(formData, "id");
+  const reason = text(formData, "reason");
+  const restock = formData.get("restock") !== null;
+  const back = `/dashboard/invoices/${id}`;
+
+  if (!reason) go(back, "Write a reason to cancel the invoice.");
+  if (reason.length > 300) go(back, "Keep the reason under 300 characters.");
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      const invoice = await tx.invoice.findFirst({
+        where: { id, businessId: organization.id },
+        include: { items: true },
+      });
+      if (!invoice) throw new Error("Invoice not found.");
+      if (invoice.status === "DRAFT") {
+        throw new Error("Draft bills can be deleted instead of cancelled.");
+      }
+      if (invoice.status === "CANCELLED") {
+        throw new Error("This invoice is already cancelled.");
+      }
+      if (invoice.status === "CREDITED" || invoice.paidPaisa > 0) {
+        throw new Error(
+          "This invoice has a payment or a credit note. Use a credit note instead.",
+        );
+      }
+
+      const now = new Date();
+      await tx.invoice.update({
+        where: { id: invoice.id },
+        data: { status: "CANCELLED", cancelReason: reason, cancelledAt: now },
+      });
+
+      if (restock) {
+        for (const item of invoice.items) {
+          if (!item.productId || Number(item.quantity) <= 0) continue;
+          const product = await tx.product.findFirst({
+            where: { id: item.productId, businessId: organization.id, trackStock: true },
+            select: { id: true },
+          });
+          if (!product) continue;
+          await tx.product.update({
+            where: { id: product.id },
+            data: { stockQty: { increment: item.quantity } },
+          });
+          await tx.stockMovement.create({
+            data: {
+              businessId: organization.id,
+              productId: product.id,
+              type: "RETURN",
+              qtyDelta: item.quantity,
+              referenceType: "invoice_cancel",
+              referenceId: invoice.id,
+              note: `Invoice ${invoice.number} cancelled: ${reason}`,
+            },
+          });
+        }
+      }
+
+      // Reverse the unpaid sale on the customer's udharo ledger.
+      if (invoice.customerId) {
+        const last = await tx.customerLedgerEntry.findFirst({
+          where: { businessId: organization.id, customerId: invoice.customerId },
+          orderBy: { occurredAt: "desc" },
+          select: { balanceAfterPaisa: true },
+        });
+        const balance = Math.max(
+          0,
+          (last?.balanceAfterPaisa ?? 0) - invoice.totalPaisa,
+        );
+        await tx.customerLedgerEntry.create({
+          data: {
+            businessId: organization.id,
+            customerId: invoice.customerId,
+            invoiceId: invoice.id,
+            type: "ADJUSTMENT",
+            amountPaisa: -invoice.totalPaisa,
+            balanceAfterPaisa: balance,
+            note: `Invoice ${invoice.number} cancelled: ${reason}`,
+            occurredAt: now,
+          },
+        });
+      }
+
+      await tx.auditLog.create({
+        data: {
+          businessId: organization.id,
+          actorId: session.user.id,
+          action: "invoice.cancelled",
+          entity: "invoice",
+          entityId: invoice.id,
+          meta: {
+            number: invoice.number,
+            reason,
+            restocked: restock,
+            totalPaisa: invoice.totalPaisa,
+          },
+        },
+      });
+    });
+  } catch (error) {
+    go(back, (error as Error).message);
+  }
+
+  revalidatePath("/dashboard/invoices");
+  revalidatePath("/dashboard/stock");
+  revalidatePath("/dashboard");
+  revalidatePath(back);
+  redirect(back);
+}
+
 // Called from the print button. The first print is the original;
 // a reprint is marked "Copy of Original" because printCount is above zero.
 export async function markInvoicePrinted(id: string) {

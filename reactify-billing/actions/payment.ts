@@ -34,8 +34,12 @@ export async function recordPayment(formData: FormData) {
         select: { id: true, totalPaisa: true, paidPaisa: true, status: true },
       });
       if (!invoice) throw new Error("Invoice not found.");
-      if (invoice.status === "DRAFT" || invoice.status === "CREDITED") {
-        throw new Error("Only issued invoices take payments.");
+      if (
+        invoice.status === "DRAFT" ||
+        invoice.status === "CREDITED" ||
+        invoice.status === "CANCELLED"
+      ) {
+        throw new Error("Only issued, open invoices take payments.");
       }
 
       const balance = invoice.totalPaisa - invoice.paidPaisa;
