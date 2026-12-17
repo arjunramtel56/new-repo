@@ -32,6 +32,8 @@ const nextConfig: NextConfig = {
   /* config options here */
   poweredByHeader: false,
   cacheComponents: false,
+  // Keep Prisma and pg as Node packages instead of bundling them.
+  serverExternalPackages: ["@prisma/client", "pg"],
   async headers() {
     if (!isProd) return [];
     return [{ source: "/(.*)", headers: securityHeaders }];

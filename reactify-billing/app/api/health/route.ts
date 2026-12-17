@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 // database, so a database outage does not make the container unhealthy.
 export async function GET() {
   return NextResponse.json(
-    { ok: true, service: "reactify-billing" },
+    { ok: true },
     { headers: { "Cache-Control": "no-store" } },
   );
 }
