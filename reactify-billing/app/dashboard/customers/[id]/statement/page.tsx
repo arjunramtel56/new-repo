@@ -33,7 +33,7 @@ export default async function CustomerStatementPage({
 
   const entries = await prisma.customerLedgerEntry.findMany({
     where: { businessId: organization.id, customerId: customer.id },
-    orderBy: { occurredAt: "asc" },
+    orderBy: [{ occurredAt: "asc" }, { createdAt: "asc" }],
   });
 
   const balance = entries.reduce((sum, entry) => sum + entry.amountPaisa, 0);

@@ -15,6 +15,7 @@ import { nextDocNumber } from "@/lib/numbering";
 import { requireBusiness } from "@/lib/tenant";
 import { assertBilling, assertWithinLimit } from "@/lib/rbac";
 import { toBs } from "@/lib/nepal/bs-date";
+import { addCustomerLedgerEntry } from "@/lib/ledger";
 
 export type PosLine = {
   productId: string | null;
@@ -208,38 +209,24 @@ async function savePosSale(input: {
     }
 
     if (customerId) {
-      const last = await tx.customerLedgerEntry.findFirst({
-        where: { businessId: organization.id, customerId },
-        orderBy: { occurredAt: "desc" },
-        select: { balanceAfterPaisa: true },
+      await addCustomerLedgerEntry(tx, {
+        businessId: organization.id,
+        customerId,
+        invoiceId: invoice.id,
+        type: "SALE",
+        amountPaisa: totalPaisa,
+        note: `Invoice ${number}`,
+        occurredAt: issuedAt,
       });
-      let balance = last?.balanceAfterPaisa ?? 0;
-      balance += totalPaisa;
-      await tx.customerLedgerEntry.create({
-        data: {
+      if (paidPaisa > 0) {
+        await addCustomerLedgerEntry(tx, {
           businessId: organization.id,
           customerId,
           invoiceId: invoice.id,
-          type: "SALE",
-          amountPaisa: totalPaisa,
-          balanceAfterPaisa: balance,
-          note: `Invoice ${number}`,
+          type: "PAYMENT",
+          amountPaisa: -paidPaisa,
+          note: `Paid with ${number}`,
           occurredAt: issuedAt,
-        },
-      });
-      if (paidPaisa > 0) {
-        balance -= paidPaisa;
-        await tx.customerLedgerEntry.create({
-          data: {
-            businessId: organization.id,
-            customerId,
-            invoiceId: invoice.id,
-            type: "PAYMENT",
-            amountPaisa: -paidPaisa,
-            balanceAfterPaisa: balance,
-            note: `Paid with ${number}`,
-            occurredAt: issuedAt,
-          },
         });
       }
     }

@@ -10,6 +10,7 @@ import { nepaliFiscalYear } from "@/lib/datetime";
 import { nextDocNumber } from "@/lib/numbering";
 import { requireBusiness } from "@/lib/tenant";
 import { assertBilling, assertWithinLimit } from "@/lib/rbac";
+import { addCustomerLedgerEntry } from "@/lib/ledger";
 
 type LineInput = {
   productId?: string | null;
@@ -181,6 +182,17 @@ export async function createInvoice(formData: FormData) {
             meta: { number: invoice.number, totalPaisa: invoice.totalPaisa },
           },
         });
+        if (customerId) {
+          await addCustomerLedgerEntry(tx, {
+            businessId: organization.id,
+            customerId,
+            invoiceId: invoice.id,
+            type: "SALE",
+            amountPaisa: invoice.totalPaisa,
+            note: `Invoice ${invoice.number}`,
+            occurredAt: invoice.issuedAt ?? new Date(),
+          });
+        }
       }
       return invoice.id;
     });
@@ -289,9 +301,10 @@ export async function issueInvoice(formData: FormData) {
       }));
       await stockForProducts(tx, organization.id, lines, -1);
 
+      const issuedAt = new Date();
       const updated = await tx.invoice.update({
         where: { id },
-        data: { status: "ISSUED", issuedAt: new Date() },
+        data: { status: "ISSUED", issuedAt },
       });
 
       await tx.auditLog.create({
@@ -304,6 +317,18 @@ export async function issueInvoice(formData: FormData) {
           meta: { number: updated.number, totalPaisa: updated.totalPaisa },
         },
       });
+
+      if (invoice.customerId) {
+        await addCustomerLedgerEntry(tx, {
+          businessId: organization.id,
+          customerId: invoice.customerId,
+          invoiceId: id,
+          type: "SALE",
+          amountPaisa: updated.totalPaisa,
+          note: `Invoice ${updated.number}`,
+          occurredAt: issuedAt,
+        });
+      }
     });
   } catch (error) {
     go(`/dashboard/invoices/${id}`, (error as Error).message);
@@ -389,8 +414,7 @@ export async function cancelInvoice(formData: FormData) {
         }
       }
 
-      // POS sales write a SALE row on the customer ledger. Invoices made on the
-      // Invoices page do not, so reverse only a sale that is really there.
+      // Reverse the SALE row on the customer ledger, if this invoice wrote one.
       const saleEntry = invoice.customerId
         ? await tx.customerLedgerEntry.findFirst({
             where: {

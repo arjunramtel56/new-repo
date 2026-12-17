@@ -6,6 +6,7 @@ import { prisma } from "@/lib/db";
 import { nprToPaisa } from "@/lib/money";
 import { requireBusiness } from "@/lib/tenant";
 import { assertBilling } from "@/lib/rbac";
+import { addCustomerLedgerEntry } from "@/lib/ledger";
 
 const methods = ["CASH", "ESEWA", "KHALTI", "FONEPAY", "BANK", "CARD"] as const;
 
@@ -31,7 +32,14 @@ export async function recordPayment(formData: FormData) {
     await prisma.$transaction(async (tx) => {
       const invoice = await tx.invoice.findFirst({
         where: { id: invoiceId, businessId: organization.id },
-        select: { id: true, totalPaisa: true, paidPaisa: true, status: true },
+        select: {
+          id: true,
+          number: true,
+          customerId: true,
+          totalPaisa: true,
+          paidPaisa: true,
+          status: true,
+        },
       });
       if (!invoice) throw new Error("Invoice not found.");
       if (
@@ -67,6 +75,17 @@ export async function recordPayment(formData: FormData) {
           status: paid >= invoice.totalPaisa ? "PAID" : "PARTIALLY_PAID",
         },
       });
+
+      if (invoice.customerId) {
+        await addCustomerLedgerEntry(tx, {
+          businessId: organization.id,
+          customerId: invoice.customerId,
+          invoiceId: invoice.id,
+          type: "PAYMENT",
+          amountPaisa: -amountPaisa,
+          note: `Payment for ${invoice.number}`,
+        });
+      }
     });
   } catch (error) {
     redirect(
