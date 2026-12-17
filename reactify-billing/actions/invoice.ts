@@ -11,6 +11,7 @@ import { nextDocNumber } from "@/lib/numbering";
 import { requireBusiness } from "@/lib/tenant";
 import { assertBilling, assertWithinLimit } from "@/lib/rbac";
 import { addCustomerLedgerEntry } from "@/lib/ledger";
+import { assertOwnProductIds } from "@/lib/tenant-records";
 
 type LineInput = {
   productId?: string | null;
@@ -63,13 +64,14 @@ async function stockForProducts(
   lines: LineInput[],
   direction: -1 | 1,
 ) {
-  for (const line of lines) {
+      for (const line of lines) {
     if (!line.productId) continue;
     const product = await tx.product.findFirst({
-      where: { id: line.productId, businessId, trackStock: true },
-      select: { id: true, stockQty: true, name: true },
+      where: { id: line.productId, businessId },
+      select: { id: true, stockQty: true, name: true, trackStock: true },
     });
-    if (!product) continue;
+    if (!product) throw new Error("A product in this invoice was not found.");
+    if (!product.trackStock) continue;
     const next = Number(product.stockQty) + direction * line.quantity;
     if (next < 0) {
       throw new Error(`Not enough stock for ${product.name}.`);
@@ -131,6 +133,12 @@ export async function createInvoice(formData: FormData) {
   let invoiceId = "";
   try {
     invoiceId = await prisma.$transaction(async (tx) => {
+      await assertOwnProductIds(
+        tx,
+        organization.id,
+        lines.map((line) => line.productId),
+        "A product in this invoice was not found.",
+      );
       const number = await nextDocNumber(
         tx,
         organization.id,
@@ -233,11 +241,29 @@ export async function updateDraftInvoice(formData: FormData) {
 
   try {
     await prisma.$transaction(async (tx) => {
+      await assertOwnProductIds(
+        tx,
+        organization.id,
+        lines.map((line) => line.productId),
+        "A product in this invoice was not found.",
+      );
+
+      const rawCustomerId = text(formData, "customerId") || null;
+      let customerId: string | null = null;
+      if (rawCustomerId) {
+        const customer = await tx.customer.findFirst({
+          where: { id: rawCustomerId, businessId: organization.id },
+          select: { id: true },
+        });
+        if (!customer) throw new Error("Customer not found.");
+        customerId = customer.id;
+      }
+
       await tx.invoiceItem.deleteMany({ where: { invoiceId: id } });
       await tx.invoice.update({
         where: { id },
         data: {
-          customerId: text(formData, "customerId") || null,
+          customerId,
           vatRateBp,
           subtotalPaisa: totals.subtotalPaisa,
           discountPaisa: totals.discountPaisa,

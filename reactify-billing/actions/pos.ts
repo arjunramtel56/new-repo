@@ -16,6 +16,7 @@ import { requireBusiness } from "@/lib/tenant";
 import { assertBilling, assertWithinLimit } from "@/lib/rbac";
 import { toBs } from "@/lib/nepal/bs-date";
 import { addCustomerLedgerEntry } from "@/lib/ledger";
+import { assertOwnProductIds } from "@/lib/tenant-records";
 
 export type PosLine = {
   productId: string | null;
@@ -122,6 +123,12 @@ async function savePosSale(input: {
   const fiscalYear = nepaliFiscalYear(issuedAt);
 
   const invoiceId = await prisma.$transaction(async (tx) => {
+    await assertOwnProductIds(
+      tx,
+      organization.id,
+      lines.map((line) => line.productId),
+      "A product in this sale was not found.",
+    );
     const number = await nextDocNumber(tx, organization.id, "INVOICE", fiscalYear);
 
     const invoice = await tx.invoice.create({
