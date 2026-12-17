@@ -49,7 +49,7 @@ works and the note says what is missing. **Open** means it is not built.
 | Warranty note and return policy | Done | product form, store product page |
 | Variants (size, colour) | Partly | table only, no screen |
 | Low-stock level per product and a Low badge | Done | product form, `/dashboard/stock`, dashboard count |
-| Stock movement ledger | Partly | every change writes a `stock_movement` row; no screen shows the rows |
+| Stock movement ledger | Done | every change writes a `stock_movement` row; list of the latest 200 rows at `/dashboard/stock/movements` |
 | Purchase entry and supplier bill | Done | `/dashboard/purchases` |
 | Supplier record with PAN | Partly | created on a purchase with name and PAN; no supplier screen and balance is not tracked |
 | Purchase return | Open | no |
@@ -61,7 +61,7 @@ works and the note says what is missing. **Open** means it is not built.
 | Scheme, bundle and free item | Open | no |
 | Stock transfer between shops | Open | no |
 | Stock adjustment (+ or -) | Done | `/dashboard/stock` |
-| Stock adjustment with a written reason | Partly | action reads a `note` field, but the stock page has no note box |
+| Stock adjustment with a written reason | Done | `/dashboard/stock` asks for a reason; it is saved on the movement row |
 | Opening stock | Done | product form `Stock` field, `actions/product.ts` |
 
 ## C. People
@@ -69,7 +69,7 @@ works and the note says what is missing. **Open** means it is not built.
 | Facility | Status | Where |
 | --- | --- | --- |
 | Customer record with phone, email, PAN, address | Done | `/dashboard/customers` |
-| Udharo ledger with running balance | Partly | customer statement shows the ledger; only POS sales write to it, invoice page issues and later payments do not |
+| Udharo ledger with running balance | Partly | customer statement shows the ledger; POS sales, invoice-page issues and recorded payments write rows; credit notes and returns do not |
 | Printable customer statement | Done | `/dashboard/customers/[id]/statement` |
 | Customer login and own order history | Open | no customer login or order list; an order opens from its own link |
 | Supplier record | Done | purchases |
@@ -162,7 +162,7 @@ works and the note says what is missing. **Open** means it is not built.
 | A5 print | Done | print page |
 | Multi-shop switch for one owner | Partly | `switchBusiness` helper and multi-member login; no switch button |
 | API for other software | Open | server actions only |
-| Excel import of items and customers | Open | no |
+| Excel import of items and customers | Done | `/dashboard/import` reads .xlsx, .xls and .csv; bad rows stop the whole import, duplicates are skipped |
 | Nepali and English switch | Open | no |
 
 ## The short list to make this sellable
