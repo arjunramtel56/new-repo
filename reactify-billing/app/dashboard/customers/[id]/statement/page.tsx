@@ -41,7 +41,7 @@ export default async function CustomerStatementPage({
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <style>{`
-        @page { size: A4; margin: 12mm; }
+        @page { margin: 12mm; }
         @media print {
           .no-print { display: none !important; }
           body { background: #fff; }

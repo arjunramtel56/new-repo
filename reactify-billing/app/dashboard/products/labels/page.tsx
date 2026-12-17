@@ -36,7 +36,7 @@ export default async function LabelsPage({
   return (
     <div className="space-y-4">
       <style>{`
-        @page { size: A4; margin: 8mm; }
+        @page { margin: 8mm; }
         @media print {
           .no-print { display: none !important; }
           body { background: #fff; }
@@ -70,9 +70,9 @@ export default async function LabelsPage({
           ))}
         </div>
         <p className="w-full text-xs text-muted-foreground">
-          {labels.length} label(s) for {products.length} product(s). Set A4
-          paper, scale 100%, and cut on the lines. The barcode holds the SKU,
-          so a scanner can search the product.
+          {labels.length} label(s) for {products.length} product(s). Print at
+          100% scale and cut on the lines. The barcode holds the SKU, so a
+          scanner can search the product.
         </p>
       </div>
 

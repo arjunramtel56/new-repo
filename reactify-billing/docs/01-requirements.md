@@ -29,7 +29,7 @@ See also `docs/04-nepal-market.md` for the IRD rules and competitor prices, and
 | Fiscal-year document numbers | Done | `lib/numbering.ts`, `document_counter` |
 | Issued invoice cannot be edited or deleted | Done | app guard plus `invoice_lock` trigger |
 | Credit notes for corrections | Partly | Amount, reason and full restock work; a part note still lists the full invoice lines |
-| Print on A4 and A5 paper with any printer | Done | `/dashboard/invoices/[id]/print?format=a4` or `a5` |
+| Print on A5 paper with any printer | Done | `/dashboard/invoices/[id]/print?format=a5` |
 | Print on 58 mm and 80 mm till roll | Done | same page, `format=58mm` or `80mm` |
 | "Copy of Original" on reprint | Done | print page, `copy` switch |
 | Code 128 barcode of the invoice number | Done | `components/billing/barcode.tsx` |
@@ -37,7 +37,7 @@ See also `docs/04-nepal-market.md` for the IRD rules and competitor prices, and
 | Suppliers, purchases and expenses | Done | `/dashboard/purchases`, `/dashboard/expenses` |
 | VAT register export to Excel | Done | `/dashboard/reports/vat` |
 | Profit report with cost, expenses and margin | Done | `/dashboard/reports/profit` |
-| Barcode labels to print on A4 | Done | `/dashboard/products/labels` |
+| Barcode label sheet | Done | `/dashboard/products/labels` |
 | PDF export | Open | Excel only today |
 
 ## Online store
@@ -97,5 +97,5 @@ See also `docs/04-nepal-market.md` for the IRD rules and competitor prices, and
 | Dashboard | `/dashboard` and 18 sub-pages |
 | Admin | `/admin` and 10 sub-pages |
 | Storefront | `/store/[slug]` |
-| Invoice print | `/dashboard/invoices/[id]/print?format=58mm|80mm|a5|a4` |
+| Invoice print | `/dashboard/invoices/[id]/print?format=58mm|80mm|a5` |
 | 404 | any unknown path |

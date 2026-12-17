@@ -330,7 +330,12 @@ export async function cancelInvoice(formData: FormData) {
     await prisma.$transaction(async (tx) => {
       const invoice = await tx.invoice.findFirst({
         where: { id, businessId: organization.id },
-        include: { items: true },
+        include: {
+          items: true,
+          payments: { select: { id: true } },
+          creditNotes: { select: { id: true } },
+          returns: { select: { id: true } },
+        },
       });
       if (!invoice) throw new Error("Invoice not found.");
       if (invoice.status === "DRAFT") {
@@ -339,9 +344,16 @@ export async function cancelInvoice(formData: FormData) {
       if (invoice.status === "CANCELLED") {
         throw new Error("This invoice is already cancelled.");
       }
-      if (invoice.status === "CREDITED" || invoice.paidPaisa > 0) {
+      // A part credit note or an open return leaves the status unchanged, so
+      // check the linked rows too, not only the status.
+      const hasRelated =
+        invoice.paidPaisa > 0 ||
+        invoice.payments.length > 0 ||
+        invoice.creditNotes.length > 0 ||
+        invoice.returns.length > 0;
+      if (hasRelated) {
         throw new Error(
-          "This invoice has a payment or a credit note. Use a credit note instead.",
+          "This invoice has a payment, return or credit note. Use a credit note instead.",
         );
       }
 
@@ -377,25 +389,33 @@ export async function cancelInvoice(formData: FormData) {
         }
       }
 
-      // Reverse the unpaid sale on the customer's udharo ledger.
-      if (invoice.customerId) {
+      // POS sales write a SALE row on the customer ledger. Invoices made on the
+      // Invoices page do not, so reverse only a sale that is really there.
+      const saleEntry = invoice.customerId
+        ? await tx.customerLedgerEntry.findFirst({
+            where: {
+              businessId: organization.id,
+              invoiceId: invoice.id,
+              type: "SALE",
+            },
+            select: { amountPaisa: true },
+          })
+        : null;
+      if (invoice.customerId && saleEntry) {
         const last = await tx.customerLedgerEntry.findFirst({
           where: { businessId: organization.id, customerId: invoice.customerId },
-          orderBy: { occurredAt: "desc" },
+          orderBy: [{ occurredAt: "desc" }, { createdAt: "desc" }],
           select: { balanceAfterPaisa: true },
         });
-        const balance = Math.max(
-          0,
-          (last?.balanceAfterPaisa ?? 0) - invoice.totalPaisa,
-        );
+        const amountPaisa = Math.abs(saleEntry.amountPaisa);
         await tx.customerLedgerEntry.create({
           data: {
             businessId: organization.id,
             customerId: invoice.customerId,
             invoiceId: invoice.id,
             type: "ADJUSTMENT",
-            amountPaisa: -invoice.totalPaisa,
-            balanceAfterPaisa: balance,
+            amountPaisa: -amountPaisa,
+            balanceAfterPaisa: (last?.balanceAfterPaisa ?? 0) - amountPaisa,
             note: `Invoice ${invoice.number} cancelled: ${reason}`,
             occurredAt: now,
           },

@@ -9,7 +9,7 @@ The app code is in [`reactify-billing/`](reactify-billing/). Read
 
 - Billing and POS with PAN, 13% VAT when registered, Bikram Sambat dates and
   fiscal-year invoice numbers.
-- Thermal (58 mm and 80 mm), A4 and A5 printing, plus Code 128 barcodes.
+- Thermal (58 mm and 80 mm) and A5 printing, plus Code 128 barcodes.
 - Udharo ledger, suppliers, purchases, expenses, credit notes and VAT export.
 - Online store with categories, coupons, reviews, delivery zones and returns.
 - Roles for Super Admin, Owner, Staff and Customer.

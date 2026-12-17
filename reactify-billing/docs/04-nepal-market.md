@@ -100,7 +100,7 @@ Wins:
   the store as a separate product.
 - Multi-tenant from the first line of code. One install serves many shops, so
   support cost per shop is low.
-- Bikram Sambat dates, 58 mm and 80 mm thermal print, A4 and A5, barcode, and
+- Bikram Sambat dates, 58 mm and 80 mm thermal print, A5, barcode, and
   amount in words are already built.
 - Invoice lock sits in a database trigger, not only in app code. That answers
   clause 6(2) with proof, and it avoids the NPR 5,00,000 fine.

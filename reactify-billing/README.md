@@ -58,7 +58,7 @@ The demo store is at `/store/sunrise-traders`.
 - **POS** — `/dashboard/pos`: search or scan a barcode, quantity, split cash and digital
   payment, then print. Stock goes down in the same database transaction as the invoice.
   If the browser is offline the sale is kept in IndexedDB and sent when the connection returns.
-- **Print** — `/dashboard/invoices/[id]/print?format=58mm|80mm|a5|a4`. A4 and A5 work with any
+- **Print** — `/dashboard/invoices/[id]/print?format=58mm|80mm|a5`. A5 works with any
   printer through the browser print dialog. The 58/80 mm views suit
   thermal printers. Reprints show "Copy of Original". Each invoice carries a Code 128 barcode of
   its number, the BS and AD dates, and the total in words.

@@ -85,7 +85,7 @@ Counter sales create invoices. Online orders create orders. Both take from the s
 ## Not in the schema (handled elsewhere)
 
 - Bikram Sambat dates: converted from `issuedAt` in code.
-- Print on A4 and A5 paper (any printer, via the browser print dialog) and on 58/80 mm
+- Print on A5 paper (any printer, via the browser print dialog) and on 58/80 mm
   thermal roll, plus "Copy of Original": print page and CSS.
 - Excel export: server routes. PDF export: open.
 - Nepali/English switch: open. Dates (BS and AD) and NPR amounts are already shown.

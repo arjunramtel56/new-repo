@@ -42,8 +42,8 @@ const FEATURES = [
   },
   {
     icon: Printer,
-    title: "A4, A5 and till roll print",
-    text: "Print on A4 or A5 paper with any printer, or on a 58/80 mm roll. Code 128 barcode and Bikram Sambat dates.",
+    title: "A5 and till roll print",
+    text: "Print on A5 paper with any printer, or on a 58/80 mm roll. Code 128 barcode and Bikram Sambat dates.",
   },
   {
     icon: Package,
@@ -285,7 +285,7 @@ export default async function HomePage() {
         <div className="mx-auto grid w-full max-w-6xl grid-cols-2 gap-6 px-4 py-10 text-center sm:grid-cols-4">
           {[
             { value: "13%", label: "VAT handled for you" },
-            { value: "A4 · A5", label: "Paper and till roll" },
+            { value: "A5 · Roll", label: "Paper and till roll" },
             { value: "4", label: "Payment methods" },
             { value: "1", label: "Workspace and store" },
           ].map((stat) => (
@@ -372,8 +372,8 @@ export default async function HomePage() {
             </h3>
             <p className="text-slate-600">
               Scan a barcode, pick a customer, take part cash and part online.
-              The receipt prints on a 58 mm or 80 mm roll, or on A4 and A5 paper
-              with any office printer.
+              The receipt prints on a 58 mm or 80 mm roll, or on A5 paper with
+              any office printer.
             </p>
             <ul className="space-y-2 text-sm text-slate-700">
               {[

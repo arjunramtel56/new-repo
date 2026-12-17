@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 // Every paper size works with any printer. The browser print dialog sends the
 // page to the printer the user picks.
-type PaperKey = "58mm" | "80mm" | "a5" | "a4";
+type PaperKey = "58mm" | "80mm" | "a5";
 
 const PAPERS: Record<
   PaperKey,
@@ -63,20 +63,9 @@ const PAPERS: Record<
     barcodeHeight: 34,
     barcodeWidth: 1.1,
   },
-  a4: {
-    label: "A4",
-    note: "210 × 297 mm",
-    pageSize: "A4",
-    margin: "12mm",
-    width: "210mm",
-    body: "px-8 py-6 text-sm leading-snug",
-    mono: false,
-    barcodeHeight: 40,
-    barcodeWidth: 1.3,
-  },
 };
 
-const PAPER_ORDER: PaperKey[] = ["58mm", "80mm", "a5", "a4"];
+const PAPER_ORDER: PaperKey[] = ["58mm", "80mm", "a5"];
 
 function paperFor(value?: string): PaperKey {
   return value && value in PAPERS ? (value as PaperKey) : "80mm";
@@ -185,8 +174,8 @@ export default async function InvoicePrintPage({
         <p className="w-full text-xs text-muted-foreground">
           {paperStyle.label} · {paperStyle.note}. In the print dialog pick the
           same paper and set scale to 100%. If the printer cuts the page, choose
-          &quot;Fit to page&quot;. This works with A4 and A5 printers, inkjet,
-          laser or till roll.
+          &quot;Fit to page&quot;. This works with A5 printers, inkjet, laser or
+          till roll.
         </p>
       </div>
 

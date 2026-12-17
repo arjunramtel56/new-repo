@@ -51,6 +51,7 @@ export default async function InvoiceDetailPage({
       items: { include: { product: true } },
       payments: { orderBy: { paidAt: "desc" } },
       creditNotes: { orderBy: { issuedAt: "desc" } },
+      returns: { select: { id: true } },
       createdBy: true,
     },
   });
@@ -60,11 +61,12 @@ export default async function InvoiceDetailPage({
   const isDraft = invoice.status === "DRAFT";
   const isCancelled = invoice.status === "CANCELLED";
   const canPay = !isDraft && invoice.status !== "CREDITED" && !isCancelled && balance > 0;
-  const canCancel =
-    !isDraft &&
-    !isCancelled &&
-    invoice.status !== "CREDITED" &&
-    invoice.paidPaisa === 0;
+  const hasRelated =
+    invoice.paidPaisa > 0 ||
+    invoice.payments.length > 0 ||
+    invoice.creditNotes.length > 0 ||
+    invoice.returns.length > 0;
+  const canCancel = !isDraft && !isCancelled && !hasRelated;
   const totals = calcTotals({
     lines: invoice.items.map((item) => ({
       quantity: Number(item.quantity),
@@ -116,11 +118,6 @@ export default async function InvoiceDetailPage({
           ) : null}
           {!isDraft ? (
             <>
-              <Button asChild variant="outline">
-                <Link href={`/dashboard/invoices/${invoice.id}/print?format=a4`}>
-                  Print A4
-                </Link>
-              </Button>
               <Button asChild variant="outline">
                 <Link href={`/dashboard/invoices/${invoice.id}/print?format=a5`}>
                   Print A5
@@ -429,9 +426,10 @@ export default async function InvoiceDetailPage({
         </Card>
       ) : null}
 
-      {!isDraft && !isCancelled && invoice.status !== "CREDITED" && invoice.paidPaisa > 0 ? (
+      {!isDraft && !isCancelled && invoice.status !== "CREDITED" && hasRelated ? (
         <p className="text-sm text-muted-foreground">
-          This invoice has a payment. Use a credit note to correct it.
+          This invoice has a payment, return or credit note. Use a credit note to
+          correct it.
         </p>
       ) : null}
 

@@ -38,7 +38,7 @@ const GROUPS = [
     items: [
       { icon: ReceiptText, title: "VAT invoices", text: "PAN, 13% VAT only when registered, discounts and amount in words." },
       { icon: FileText, title: "Fiscal-year numbering", text: "Numbers follow the Nepali fiscal year and never repeat." },
-      { icon: Printer, title: "A4, A5 and till roll", text: "Print on A4 or A5 paper with any printer, or on a 58/80 mm till roll. 'Copy of Original' on reprints." },
+      { icon: Printer, title: "A5 and till roll", text: "Print on A5 paper with any printer, or on a 58/80 mm till roll. 'Copy of Original' on reprints." },
       { icon: Barcode, title: "Code 128 barcode", text: "Scan a SKU at the counter or print barcodes for shelves." },
       { icon: CreditCard, title: "Split payment", text: "Take part cash and part online in one sale." },
       { icon: WifiOff, title: "Offline queue", text: "Keep billing when the internet drops. Sales sync later." },
