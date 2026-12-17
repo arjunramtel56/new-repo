@@ -4,19 +4,21 @@ import { khaltiConfigured, khaltiLookup } from "@/lib/payments/khalti";
 
 export async function GET(request: NextRequest) {
   const pidx = request.nextUrl.searchParams.get("pidx");
-  const purchaseOrderId = request.nextUrl.searchParams.get("purchase_order_id");
+  // The start route sends order.id as purchase_order_id. Never look up an
+  // order by its number: numbers repeat in each business.
+  const orderId = request.nextUrl.searchParams.get("purchase_order_id");
 
   if (!khaltiConfigured()) {
     return NextResponse.redirect(new URL("/?error=Khalti%20is%20not%20configured", request.url));
   }
 
-  if (!pidx || !purchaseOrderId) {
+  if (!pidx || !orderId) {
     return NextResponse.redirect(new URL("/?error=Bad%20Khalti%20response", request.url));
   }
 
-  const order = await prisma.order.findFirst({
-    where: { number: purchaseOrderId },
-    include: { business: true },
+  const order = await prisma.order.findUnique({
+    where: { id: orderId },
+    include: { business: true, payments: true },
   });
   if (!order) {
     return NextResponse.redirect(new URL("/?error=Order%20not%20found", request.url));
@@ -26,6 +28,21 @@ export async function GET(request: NextRequest) {
     `/store/${order.business.slug}/order/${order.id}`,
     request.url,
   );
+
+  // A repeated callback for an order that is already paid is harmless.
+  if (order.payments.some((payment) => payment.status === "PAID")) {
+    return NextResponse.redirect(orderUrl);
+  }
+
+  // The payment id must be the one saved for this order at start.
+  const pending = order.payments.find(
+    (payment) => payment.status !== "PAID" && payment.reference === pidx,
+  );
+  if (!pending) {
+    return NextResponse.redirect(
+      new URL(`${orderUrl.pathname}?error=Payment%20does%20not%20match%20this%20order`, request.url),
+    );
+  }
 
   try {
     const lookup = await khaltiLookup(pidx);
@@ -41,8 +58,8 @@ export async function GET(request: NextRequest) {
     }
 
     await prisma.$transaction([
-      prisma.payment.updateMany({
-        where: { orderId: order.id, status: { not: "PAID" } },
+      prisma.payment.update({
+        where: { id: pending.id },
         data: {
           status: "PAID",
           reference: lookup.transaction_id ?? pidx,

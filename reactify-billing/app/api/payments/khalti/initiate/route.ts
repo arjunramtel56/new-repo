@@ -30,7 +30,9 @@ export async function GET(request: NextRequest) {
   try {
     const result = await khaltiInitiate({
       amountPaisa: order.totalPaisa,
-      purchaseOrderId: order.number,
+      // Khalti sends this back as purchase_order_id. Use the order id:
+      // order numbers repeat in every business.
+      purchaseOrderId: order.id,
       purchaseOrderName: `Order ${order.number}`,
       returnUrl: `${origin}/api/payments/khalti/callback`,
       websiteUrl: origin,
