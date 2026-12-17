@@ -20,12 +20,15 @@ export function Topbar({
   businessName,
   role,
   planName,
+  menu,
 }: {
   name: string;
   email: string;
   businessName: string;
   role: string;
   planName: string;
+  /** Mobile menu button, shown only below `lg`. */
+  menu?: React.ReactNode;
 }) {
   const router = useRouter();
 
@@ -37,11 +40,14 @@ export function Topbar({
 
   return (
     <header className="flex h-16 items-center justify-between gap-4 border-b bg-background px-4 lg:px-6">
-      <div>
-        <p className="text-sm font-semibold leading-tight">{businessName}</p>
-        <p className="text-xs text-muted-foreground">
-          {planName} plan · {role === "owner" ? "Owner" : "Staff"}
-        </p>
+      <div className="flex min-w-0 items-center gap-2">
+        {menu}
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold leading-tight">{businessName}</p>
+          <p className="truncate text-xs text-muted-foreground">
+            {planName} plan · {role === "owner" ? "Owner" : "Staff"}
+          </p>
+        </div>
       </div>
 
       <DropdownMenu>
