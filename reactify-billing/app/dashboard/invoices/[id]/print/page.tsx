@@ -25,7 +25,6 @@ const PAPERS: Record<
     margin: string;
     width: string;
     body: string;
-    mono: boolean;
     barcodeHeight: number;
     barcodeWidth: number;
   }
@@ -37,7 +36,6 @@ const PAPERS: Record<
     margin: "2mm",
     width: "58mm",
     body: "px-1.5 py-2 text-[9px] leading-tight",
-    mono: true,
     barcodeHeight: 26,
     barcodeWidth: 0.8,
   },
@@ -48,7 +46,6 @@ const PAPERS: Record<
     margin: "3mm",
     width: "80mm",
     body: "px-2 py-2 text-[11px] leading-tight",
-    mono: true,
     barcodeHeight: 30,
     barcodeWidth: 1,
   },
@@ -59,7 +56,6 @@ const PAPERS: Record<
     margin: "10mm",
     width: "148mm",
     body: "px-5 py-4 text-[11px] leading-snug",
-    mono: false,
     barcodeHeight: 34,
     barcodeWidth: 1.1,
   },
@@ -174,8 +170,7 @@ export default async function InvoicePrintPage({
         <p className="w-full text-xs text-muted-foreground">
           {paperStyle.label} · {paperStyle.note}. In the print dialog pick the
           same paper and set scale to 100%. If the printer cuts the page, choose
-          &quot;Fit to page&quot;. This works with A5 printers, inkjet, laser or
-          till roll.
+          &quot;Fit to page&quot;.
         </p>
       </div>
 

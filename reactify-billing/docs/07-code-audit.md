@@ -292,8 +292,8 @@ race or broken promise; **Low** = cleanup or polish.
     different date libraries/approach. Centralize.
 26. `rateLimit` uses read then write in separate queries (not atomic); a small
     burst can slip through. Low risk on one server.
-27. Docs: `docs/03-audit.md` is stale; `README.md` still says A4 print (fixed
-    below for the print line only).
+27. Docs: `docs/03-audit.md` is a dated record and still lists A4 as an old
+    print format. It is stale for other reasons too; keep it as history.
 
 ## 5. Printing system
 
