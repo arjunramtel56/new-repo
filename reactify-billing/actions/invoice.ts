@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import type { Prisma } from "@/lib/generated/prisma/client";
 import { nprToPaisa } from "@/lib/money";
-import { calcTotals, VAT_RATE_BP } from "@/lib/vat";
+import { calcTotals, VAT_RATE_BP, vatRateBpOf } from "@/lib/vat";
 import { nepaliFiscalYear } from "@/lib/datetime";
 import { nextDocNumber } from "@/lib/numbering";
 import { requireBusiness } from "@/lib/tenant";
@@ -17,7 +17,18 @@ type LineInput = {
   quantity: number;
   unitPricePaisa: number;
   discountPaisa: number;
+  taxRateBp?: number;
 };
+
+type RatedLine = LineInput & { taxRateBp: number };
+
+// A line rate is 0%, 5% or 13%. A business that is not VAT registered charges 0%.
+function applyRates(lines: LineInput[], vatRegistered: boolean): RatedLine[] {
+  return lines.map((line) => ({
+    ...line,
+    taxRateBp: vatRegistered ? vatRateBpOf(line.taxRateBp, VAT_RATE_BP) : 0,
+  }));
+}
 
 function text(formData: FormData, key: string) {
   return String(formData.get(key) ?? "").trim();
@@ -38,6 +49,7 @@ function parseLines(value: string): LineInput[] {
         quantity: Math.min(1_000_000, Math.max(0, Number(line.quantity))),
         unitPricePaisa: Math.max(0, Math.round(Number(line.unitPricePaisa) || 0)),
         discountPaisa: Math.max(0, Math.round(Number(line.discountPaisa) || 0)),
+        taxRateBp: line.taxRateBp === undefined ? undefined : Number(line.taxRateBp),
       }));
   } catch {
     return [];
@@ -90,10 +102,11 @@ export async function createInvoice(formData: FormData) {
     go("/dashboard/invoices/new", (error as Error).message);
   }
 
-  const lines = parseLines(String(formData.get("items") ?? "[]"));
-  if (lines.length === 0) {
+  const parsedLines = parseLines(String(formData.get("items") ?? "[]"));
+  if (parsedLines.length === 0) {
     go("/dashboard/invoices/new", "Add at least one invoice line.");
   }
+  const lines = applyRates(parsedLines, organization.vatRegistered);
 
   const customerId = text(formData, "customerId") || null;
   if (customerId) {
@@ -146,7 +159,7 @@ export async function createInvoice(formData: FormData) {
               quantity: line.quantity,
               unitPricePaisa: line.unitPricePaisa,
               discountPaisa: line.discountPaisa,
-              taxRateBp: vatRateBp,
+              taxRateBp: line.taxRateBp,
               lineTotalPaisa: Math.max(
                 0,
                 line.unitPricePaisa * line.quantity - line.discountPaisa,
@@ -193,10 +206,11 @@ export async function updateDraftInvoice(formData: FormData) {
     go(`/dashboard/invoices/${id}`, "Issued invoices cannot be edited. Use a credit note.");
   }
 
-  const lines = parseLines(String(formData.get("items") ?? "[]"));
-  if (lines.length === 0) {
+  const parsedLines = parseLines(String(formData.get("items") ?? "[]"));
+  if (parsedLines.length === 0) {
     go(`/dashboard/invoices/${id}`, "Add at least one invoice line.");
   }
+  const lines = applyRates(parsedLines, organization.vatRegistered);
 
   const vatRateBp = organization.vatRegistered ? VAT_RATE_BP : 0;
   const totals = calcTotals({
@@ -226,7 +240,7 @@ export async function updateDraftInvoice(formData: FormData) {
               quantity: line.quantity,
               unitPricePaisa: line.unitPricePaisa,
               discountPaisa: line.discountPaisa,
-              taxRateBp: vatRateBp,
+              taxRateBp: line.taxRateBp,
               lineTotalPaisa: Math.max(
                 0,
                 line.unitPricePaisa * line.quantity - line.discountPaisa,
@@ -298,6 +312,23 @@ export async function issueInvoice(formData: FormData) {
   revalidatePath("/dashboard/invoices");
   revalidatePath("/dashboard/stock");
   redirect(`/dashboard/invoices/${id}`);
+}
+
+// Called from the print button. The first print is the original;
+// a reprint is marked "Copy of Original" because printCount is above zero.
+export async function markInvoicePrinted(id: string) {
+  const { organization } = await requireBusiness();
+  if (!id) return;
+  const invoice = await prisma.invoice.findFirst({
+    where: { id, businessId: organization.id },
+    select: { id: true, status: true },
+  });
+  if (!invoice || invoice.status === "DRAFT") return;
+  await prisma.invoice.update({
+    where: { id: invoice.id },
+    data: { printCount: { increment: 1 } },
+  });
+  revalidatePath(`/dashboard/invoices/${id}`);
 }
 
 export async function deleteDraftInvoice(formData: FormData) {

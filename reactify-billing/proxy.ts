@@ -28,8 +28,24 @@ function storeSlugForHost(host: string) {
 
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+  const host = request.headers.get("host") ?? "";
 
-  const slug = storeSlugForHost(request.headers.get("host") ?? "");
+  // Send the bare domain to www in production, so there is one login host.
+  const root = rootDomain();
+  const hostname = host.toLowerCase().split(":")[0];
+  if (
+    process.env.NODE_ENV === "production" &&
+    root &&
+    root.includes(".") &&
+    hostname === root
+  ) {
+    return NextResponse.redirect(
+      new URL(`https://www.${root}${pathname}${search}`),
+      308,
+    );
+  }
+
+  const slug = storeSlugForHost(host);
   if (slug && !APP_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
     const url = new URL(`/store/${slug}${pathname === "/" ? "" : pathname}${search}`, request.url);
     return NextResponse.rewrite(url);

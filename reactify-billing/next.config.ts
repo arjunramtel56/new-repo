@@ -4,6 +4,14 @@ import type { NextConfig } from "next";
 // iframe, and frame blocking would hide every page there.
 const isProd = process.env.NODE_ENV === "production";
 
+// Public hosts of the production site. Server Actions accept these origins.
+const PRODUCTION_HOSTS = [
+  "digitalbillingsystem.reactifysofttech.com.np",
+  "www.digitalbillingsystem.reactifysofttech.com.np",
+  "reactifysofttech.com.np",
+  "www.reactifysofttech.com.np",
+];
+
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
@@ -28,15 +36,14 @@ const nextConfig: NextConfig = {
     if (!isProd) return [];
     return [{ source: "/(.*)", headers: securityHeaders }];
   },
-  allowedDevOrigins: ["*.freebuff.site"],
+  // Dev previews run in hosted iframes, so dev needs the hosted origins.
+  // Production only trusts the real site hosts.
+  allowedDevOrigins: isProd ? [] : ["*.freebuff.site"],
   experimental: {
     serverActions: {
-      allowedOrigins: [
-        "*.freebuff.site",
-        "pv-db58c9b20869-a37l-23593264-2042-42d1-ac90-676fe3cf6c99.freebuff.site",
-        "localhost:3000",
-        "127.0.0.1:3000",
-      ],
+      allowedOrigins: isProd
+        ? PRODUCTION_HOSTS
+        : ["*.freebuff.site", "localhost:3000", "127.0.0.1:3000"],
     },
   },
   turbopack: {

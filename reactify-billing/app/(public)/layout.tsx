@@ -2,6 +2,10 @@ import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { Button } from "@/components/ui/button";
 
+// The header menu comes from the database and can change in /admin/website.
+// Render on each request so the build never needs a database connection.
+export const dynamic = "force-dynamic";
+
 const NAV = [
   { label: "Features", url: "/features" },
   { label: "Pricing", url: "/pricing" },

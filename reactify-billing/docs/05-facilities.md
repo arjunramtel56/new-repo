@@ -12,7 +12,7 @@ today. Status words: **Done**, **Partly**, **Open**.
 | Quantity, line discount and bill discount | Done | `/dashboard/invoices/new` |
 | Tax invoice with PAN, address and contact | Done | invoice print |
 | VAT 13% only when the business is VAT registered | Done | `lib/nepal/vat.ts` |
-| VAT 0% and 5% rates per line | Open | one rate today |
+| VAT 0% and 5% rates per line | Done | invoice form, POS, `lib/vat.ts` |
 | Price with VAT inside or VAT on top | Partly | store is inside, counter is on top |
 | Payment by cash, card, cheque, bank, eSewa, Khalti, Fonepay, COD | Done | payment form, POS |
 | Split payment in one bill | Done | POS |
@@ -24,7 +24,7 @@ today. Status words: **Done**, **Partly**, **Open**.
 | Invoice cancel with reason and a cancelled list | Partly | credit note only |
 | Issued invoice locked from edit and delete | Done | app guard and database trigger |
 | Reprint marked "Copy of Original" | Done | print page `copy` switch |
-| Store the print count | Open | switch only |
+| Store the print count | Done | `invoice.printCount`, print page |
 | Bill in words | Done | print page |
 | QR code on the bill | Open | Code 128 barcode only |
 | Abbreviated tax invoice up to NPR 10,000 | Open | no |
@@ -157,8 +157,8 @@ today. Status words: **Done**, **Partly**, **Open**.
 ## The short list to make this sellable
 
 1. CBMS connection with a queue and a sync screen.
-2. 0/5/13% VAT per line and the digital-payment discount.
-3. Print count, cancel with reason, cancelled and corrected reports.
+2. Digital-payment VAT discount (10% of VAT).
+3. Cancel with reason, cancelled and corrected reports.
 4. Annex 6 formats, sales book, PDF export and a backup button.
 5. Nepali labels.
 6. Batch and expiry.

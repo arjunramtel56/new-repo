@@ -1,6 +1,12 @@
-// Nepal VAT helpers. 13% is the standard rate.
-export { VAT_RATE_BP, calcTotals } from "../vat";
-export type { Totals, TotalsInput } from "../vat";
+// Nepal VAT helpers. 13% is the standard rate, 5% and 0% are also allowed.
+export {
+  VAT_RATE_BP,
+  VAT_RATES_BP,
+  calcTotals,
+  isVatRateBp,
+  vatRateBpOf,
+} from "../vat";
+export type { Totals, TotalsInput, VatRateBp, VatRateSummary } from "../vat";
 
 /** VAT on a taxable amount. 1300 bp = 13%. */
 export function vatFromTaxable(taxablePaisa: number, rateBp = 1300): number {

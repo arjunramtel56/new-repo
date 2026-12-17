@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { requireBusiness } from "@/lib/tenant";
 import { formatPaisa } from "@/lib/money";
 import { formatDate, formatDateTime } from "@/lib/datetime";
+import { calcTotals } from "@/lib/vat";
 import { deleteDraftInvoice, issueInvoice } from "@/actions/invoice";
 import { recordPayment } from "@/actions/payment";
 import { createCreditNote } from "@/actions/credit-note";
@@ -58,6 +59,17 @@ export default async function InvoiceDetailPage({
   const balance = Math.max(0, invoice.totalPaisa - invoice.paidPaisa);
   const isDraft = invoice.status === "DRAFT";
   const canPay = !isDraft && invoice.status !== "CREDITED" && balance > 0;
+  const totals = calcTotals({
+    lines: invoice.items.map((item) => ({
+      quantity: Number(item.quantity),
+      unitPricePaisa: item.unitPricePaisa,
+      discountPaisa: item.discountPaisa,
+      taxRateBp: item.taxRateBp,
+    })),
+    invoiceDiscountPaisa: invoice.discountPaisa,
+    vatRateBp: invoice.vatRateBp,
+  });
+  const vatLines = totals.vatLines;
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -69,6 +81,9 @@ export default async function InvoiceDetailPage({
           </div>
           <p className="text-sm text-muted-foreground">
             Created {formatDateTime(invoice.createdAt)} by {invoice.createdBy.name}
+            {!isDraft
+              ? ` · Printed ${invoice.printCount} time${invoice.printCount === 1 ? "" : "s"}`
+              : ""}
           </p>
         </div>
         <div className="flex gap-2">
@@ -165,6 +180,7 @@ export default async function InvoiceDetailPage({
                 <TableHead className="text-right">Qty</TableHead>
                 <TableHead className="text-right">Rate</TableHead>
                 <TableHead className="text-right">Discount</TableHead>
+                <TableHead className="text-right">VAT</TableHead>
                 <TableHead className="text-right">Line total</TableHead>
               </TableRow>
             </TableHeader>
@@ -187,6 +203,9 @@ export default async function InvoiceDetailPage({
                     {formatPaisa(item.discountPaisa)}
                   </TableCell>
                   <TableCell className="text-right">
+                    {item.taxRateBp / 100}%
+                  </TableCell>
+                  <TableCell className="text-right">
                     {formatPaisa(item.lineTotalPaisa)}
                   </TableCell>
                 </TableRow>
@@ -207,12 +226,23 @@ export default async function InvoiceDetailPage({
               <span className="text-muted-foreground">Taxable</span>
               <span>{formatPaisa(invoice.taxablePaisa)}</span>
             </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">
-                VAT {invoice.vatRateBp / 100}%
-              </span>
-              <span>{formatPaisa(invoice.vatPaisa)}</span>
-            </div>
+            {vatLines.length > 0 ? (
+              vatLines.map((row) => (
+                <div key={row.rateBp} className="flex justify-between">
+                  <span className="text-muted-foreground">
+                    VAT {row.rateBp / 100}% on {formatPaisa(row.taxablePaisa)}
+                  </span>
+                  <span>{formatPaisa(row.vatPaisa)}</span>
+                </div>
+              ))
+            ) : (
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">
+                  VAT {invoice.vatRateBp / 100}%
+                </span>
+                <span>{formatPaisa(invoice.vatPaisa)}</span>
+              </div>
+            )}
             <div className="flex justify-between border-t pt-2 text-base font-semibold">
               <span>Total</span>
               <span>{formatPaisa(invoice.totalPaisa)}</span>

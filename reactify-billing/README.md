@@ -38,8 +38,9 @@ The demo store is at `/store/sunrise-traders`.
 - **Tenants** — Better Auth `organization` is the business. Every business table carries
   `businessId`, and every query resolves it from the signed-in member. Roles: Super Admin,
   Owner, Staff, Customer.
-- **Billing** — products, stock, customers, invoices with PAN, 13% VAT only when the business
-  is VAT registered, line and invoice discounts, payments, credit notes and reports.
+- **Billing** — products, stock, customers, invoices with PAN, VAT at 13%, 5% or 0% per line
+  only when the business is VAT registered, line and invoice discounts, payments, credit notes,
+  print count (the first print is the original, later prints say "Copy of Original") and reports.
   Money is integer paisa; NPR 1 = 100 paisa.
 - **Invoice lock** — issued invoices cannot be edited or deleted in the app (`actions/invoice.ts`)
   and in the database (`invoice_lock` trigger). Credit notes are the only correction.
@@ -75,6 +76,13 @@ The demo store is at `/store/sunrise-traders`.
 | Business | NPR 3,499 / month | Unlimited | Unlimited | Unlimited | Yes | Yes |
 
 A limit of `-1` means unlimited. Super Admin edits the rows in `/admin/plans`.
+
+## Production
+
+Live at https://www.digitalbillingsystem.reactifysofttech.com.np/. Hosted with
+Coolify and Docker. See `docs/06-deployment.md` for the required environment
+variables, deploy steps, the health check (`/api/health`) and the production
+seed rules (`ADMIN_EMAIL`, `ADMIN_PASSWORD`).
 
 ## Self-host with Docker
 

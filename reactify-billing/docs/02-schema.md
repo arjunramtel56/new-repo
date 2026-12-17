@@ -41,8 +41,8 @@ Time is stored in UTC. Kathmandu time and Bikram Sambat dates are made in the di
 
 | Table | Purpose |
 | --- | --- |
-| `invoice` | Number, status, VAT rate in basis points, subtotal, discount, VAT, total, paid. |
-| `invoice_item` | Line: product, quantity, unit price, discount, tax rate, line total. |
+| `invoice` | Number, status, VAT rate in basis points, subtotal, discount, VAT, total, paid, print count. |
+| `invoice_item` | Line: product, quantity, unit price, discount, tax rate (0, 5 or 13%), line total. |
 | `payment` | Cash, COD, eSewa, Khalti, Fonepay, bank or card. Links to an invoice or an order. |
 | `credit_note` | Return or correction against an issued invoice, with reason and restock flag. |
 | `credit_note_item` | Lines of the credit note. |

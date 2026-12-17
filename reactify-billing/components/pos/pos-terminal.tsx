@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Minus, Plus, Search, Trash2, Wifi, WifiOff } from "lucide-react";
 import { createPosSale, syncQueuedSale, type PosLine, type PosPayment } from "@/actions/pos";
 import { flushQueue, pendingCount, queueSale } from "@/lib/offline/pos-db";
+import { calcTotals } from "@/lib/vat";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,7 +22,13 @@ export type PosProduct = {
 
 export type PosCustomer = { id: string; name: string; phone: string | null };
 
-type Line = PosLine & { key: string; stockQty: number; trackStock: boolean; sku: string };
+type Line = PosLine & {
+  key: string;
+  stockQty: number;
+  trackStock: boolean;
+  sku: string;
+  taxRateBp: number;
+};
 
 const METHODS = [
   { value: "CASH", label: "Cash" },
@@ -123,6 +130,7 @@ export function PosTerminal({
           quantity: 1,
           unitPricePaisa: product.pricePaisa,
           discountPaisa: 0,
+          taxRateBp: vatRegistered ? 1300 : 0,
           stockQty: product.stockQty,
           trackStock: product.trackStock,
           sku: product.sku,
@@ -137,17 +145,19 @@ export function PosTerminal({
     setLines((current) => current.map((line) => (line.key === key ? { ...line, ...patch } : line)));
   }
 
-  const lineNet = lines.map((line) =>
-    Math.max(0, Math.round(line.unitPricePaisa * line.quantity - line.discountPaisa)),
-  );
-  const subtotal = lineNet.reduce((sum, value) => sum + value, 0);
-  const discountPaisa = Math.min(
-    subtotal,
-    Math.max(0, Math.round(Number(invoiceDiscount || 0) * 100)),
-  );
-  const taxable = subtotal - discountPaisa;
-  const vatPaisa = vatRegistered ? Math.round((taxable * 1300) / 10000) : 0;
-  const total = taxable + vatPaisa;
+  const totals = calcTotals({
+    lines: lines.map((line) => ({
+      quantity: line.quantity,
+      unitPricePaisa: line.unitPricePaisa,
+      discountPaisa: line.discountPaisa,
+      taxRateBp: vatRegistered ? line.taxRateBp : 0,
+    })),
+    invoiceDiscountPaisa: Math.max(0, Math.round(Number(invoiceDiscount || 0) * 100)),
+    vatRateBp: vatRegistered ? 1300 : 0,
+  });
+  const subtotal = totals.subtotalPaisa;
+  const discountPaisa = totals.discountPaisa;
+  const total = totals.totalPaisa;
 
   const cashPaisa = Math.max(0, Math.round(Number(cashAmount || 0) * 100));
   const digitalPaisa = Math.max(0, Math.round(Number(digitalAmount || 0) * 100));
@@ -244,7 +254,7 @@ export function PosTerminal({
             ) : (
               lines.map((line) => (
                 <div key={line.key} className="grid grid-cols-12 items-end gap-2 border-b pb-3">
-                  <div className="col-span-12 sm:col-span-5">
+                  <div className="col-span-12 sm:col-span-4">
                     <p className="text-sm font-medium">{line.description}</p>
                     <p className="font-mono text-xs text-muted-foreground">{line.sku}</p>
                   </div>
@@ -294,6 +304,23 @@ export function PosTerminal({
                       className="h-8"
                     />
                   </div>
+                  {vatRegistered ? (
+                    <div className="col-span-4 sm:col-span-1">
+                      <Label className="text-xs">VAT</Label>
+                      <select
+                        value={line.taxRateBp}
+                        onChange={(event) =>
+                          updateLine(line.key, { taxRateBp: Number(event.target.value) })
+                        }
+                        aria-label="VAT rate"
+                        className="h-8 w-full rounded-md border bg-transparent px-1 text-sm"
+                      >
+                        <option value={1300}>13%</option>
+                        <option value={500}>5%</option>
+                        <option value={0}>0%</option>
+                      </select>
+                    </div>
+                  ) : null}
                   <div className="col-span-3 sm:col-span-2 text-right">
                     <p className="text-xs text-muted-foreground">Line total</p>
                     <p className="text-sm font-semibold">
@@ -360,10 +387,19 @@ export function PosTerminal({
                 <span>{npr(discountPaisa)}</span>
               </div>
               {vatRegistered ? (
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">VAT 13%</span>
-                  <span>{npr(vatPaisa)}</span>
-                </div>
+                totals.vatLines.length > 0 ? (
+                  totals.vatLines.map((row) => (
+                    <div key={row.rateBp} className="flex justify-between">
+                      <span className="text-muted-foreground">VAT {row.rateBp / 100}%</span>
+                      <span>{npr(row.vatPaisa)}</span>
+                    </div>
+                  ))
+                ) : (
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">VAT</span>
+                    <span>{npr(0)}</span>
+                  </div>
+                )
               ) : null}
               <div className="flex justify-between border-t pt-1 text-base font-semibold">
                 <span>Total</span>

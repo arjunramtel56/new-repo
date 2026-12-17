@@ -70,6 +70,7 @@ export default async function EditInvoicePage({
             quantity: item.quantity.toString(),
             unitPricePaisa: item.unitPricePaisa,
             discountPaisa: item.discountPaisa,
+            taxRateBp: item.taxRateBp,
           })),
         }}
       />

@@ -32,7 +32,7 @@ export default async function NewInvoicePage({
         <h1 className="text-2xl font-semibold tracking-tight">New invoice</h1>
         <p className="text-sm text-muted-foreground">
           {organization.vatRegistered
-            ? "VAT 13% is added because this business is VAT registered."
+            ? "Each line has its own VAT rate: 13%, 5% or 0%. Pick 13% for most goods."
             : "This business is not VAT registered, so no VAT is added."}
         </p>
       </div>

@@ -6,6 +6,7 @@ import { formatPaisa } from "@/lib/money";
 import { formatDate } from "@/lib/datetime";
 import { formatBs } from "@/lib/nepal/bs-date";
 import { amountInWords } from "@/lib/nepal/currency";
+import { calcTotals } from "@/lib/vat";
 import { Barcode } from "@/components/billing/barcode";
 import { PrintButton } from "@/components/billing/print-button";
 
@@ -101,8 +102,23 @@ export default async function InvoicePrintPage({
   const paper = paperFor(format);
   const paperStyle = PAPERS[paper];
   const roll = paper === "58mm" || paper === "80mm";
-  const isCopy = copy !== "0" && invoice.status !== "DRAFT";
+  // The first print is the original. Later prints are marked "Copy of Original".
+  const isIssued = invoice.status !== "DRAFT";
+  const isCopy =
+    copy === "1" || (copy !== "0" && isIssued && invoice.printCount > 0);
   const base = `/dashboard/invoices/${invoice.id}/print`;
+
+  const totals = calcTotals({
+    lines: invoice.items.map((item) => ({
+      quantity: Number(item.quantity),
+      unitPricePaisa: item.unitPricePaisa,
+      discountPaisa: item.discountPaisa,
+      taxRateBp: item.taxRateBp,
+    })),
+    invoiceDiscountPaisa: invoice.discountPaisa,
+    vatRateBp: invoice.vatRateBp,
+  });
+  const vatLines = totals.vatLines;
 
   return (
     <div className="mx-auto w-full space-y-4">
@@ -129,14 +145,14 @@ export default async function InvoicePrintPage({
       `}</style>
 
       <div className="no-print flex flex-wrap items-center gap-3 rounded-lg border bg-white p-3">
-        <PrintButton />
+        <PrintButton invoiceId={isIssued ? invoice.id : undefined} />
 
         <div className="flex flex-wrap items-center gap-1">
           <span className="mr-1 text-sm text-muted-foreground">Paper:</span>
           {PAPER_ORDER.map((key) => (
             <Link
               key={key}
-              href={`${base}?format=${key}${copy === "0" ? "&copy=0" : ""}`}
+              href={`${base}?format=${key}${copy ? `&copy=${copy}` : ""}`}
               className={`rounded-md border px-2.5 py-1 text-sm ${
                 key === paper
                   ? "border-emerald-700 bg-emerald-700 text-white"
@@ -152,8 +168,14 @@ export default async function InvoicePrintPage({
           href={`${base}?format=${paper}&copy=${isCopy ? "0" : "1"}`}
           className="text-sm underline"
         >
-          {isCopy ? "Print without copy label" : "Print as copy"}
+          {isCopy ? "Print as original" : "Print as copy"}
         </Link>
+
+        {isIssued && invoice.printCount > 0 ? (
+          <span className="text-xs text-muted-foreground">
+            Printed {invoice.printCount} time{invoice.printCount === 1 ? "" : "s"}
+          </span>
+        ) : null}
 
         <Link href={`/dashboard/invoices/${invoice.id}`} className="ml-auto text-sm underline">
           Back to invoice
@@ -255,10 +277,19 @@ export default async function InvoicePrintPage({
             <span>Taxable</span>
             <span>{(invoice.taxablePaisa / 100).toFixed(2)}</span>
           </div>
-          <div className="flex justify-between">
-            <span>VAT {invoice.vatRateBp / 100}%</span>
-            <span>{(invoice.vatPaisa / 100).toFixed(2)}</span>
-          </div>
+          {vatLines.length > 0 ? (
+            vatLines.map((row) => (
+              <div key={row.rateBp} className="flex justify-between">
+                <span>VAT {row.rateBp / 100}%</span>
+                <span>{(row.vatPaisa / 100).toFixed(2)}</span>
+              </div>
+            ))
+          ) : (
+            <div className="flex justify-between">
+              <span>VAT {invoice.vatRateBp / 100}%</span>
+              <span>0.00</span>
+            </div>
+          )}
           <div className="flex justify-between border-t border-black pt-1 text-sm font-bold">
             <span>Total NPR</span>
             <span>{(invoice.totalPaisa / 100).toFixed(2)}</span>

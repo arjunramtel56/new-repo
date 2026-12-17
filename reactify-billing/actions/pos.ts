@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
-import { calcTotals, VAT_RATE_BP } from "@/lib/vat";
+import { calcTotals, VAT_RATE_BP, vatRateBpOf } from "@/lib/vat";
 import { nepaliFiscalYear } from "@/lib/datetime";
 import { nextDocNumber } from "@/lib/numbering";
 import { requireBusiness } from "@/lib/tenant";
@@ -16,6 +16,7 @@ export type PosLine = {
   quantity: number;
   unitPricePaisa: number;
   discountPaisa: number;
+  taxRateBp?: number;
 };
 
 export type PosPayment = {
@@ -36,7 +37,7 @@ function readJson<T>(value: FormDataEntryValue | null, fallback: T): T {
   }
 }
 
-function cleanLines(raw: PosLine[]): PosLine[] {
+function cleanLines(raw: PosLine[], vatRegistered: boolean, defaultRateBp: number) {
   return raw
     .filter((line) => line && line.description && Number(line.quantity) > 0)
     .map((line) => ({
@@ -45,6 +46,7 @@ function cleanLines(raw: PosLine[]): PosLine[] {
       quantity: Math.max(0, Number(line.quantity)),
       unitPricePaisa: Math.max(0, Math.round(Number(line.unitPricePaisa) || 0)),
       discountPaisa: Math.max(0, Math.round(Number(line.discountPaisa) || 0)),
+      taxRateBp: vatRegistered ? vatRateBpOf(line.taxRateBp, defaultRateBp) : 0,
     }));
 }
 
@@ -78,11 +80,11 @@ async function savePosSale(input: {
   });
   assertWithinLimit(organization.plan, "maxInvoicesPerMonth", monthCount, "invoices this month");
 
-  const lines = cleanLines(input.items);
+  const vatRateBp = organization.vatRegistered ? VAT_RATE_BP : 0;
+  const lines = cleanLines(input.items, organization.vatRegistered, vatRateBp);
   if (lines.length === 0) throw new Error("Add at least one item.");
 
   const payments = cleanPayments(input.payments);
-  const vatRateBp = organization.vatRegistered ? VAT_RATE_BP : 0;
   const totals = calcTotals({
     lines,
     invoiceDiscountPaisa: input.discountPaisa,
@@ -132,7 +134,7 @@ async function savePosSale(input: {
             quantity: line.quantity,
             unitPricePaisa: line.unitPricePaisa,
             discountPaisa: line.discountPaisa,
-            taxRateBp: vatRateBp,
+            taxRateBp: line.taxRateBp,
             lineTotalPaisa: Math.max(0, Math.round(line.unitPricePaisa * line.quantity - line.discountPaisa)),
           })),
         },

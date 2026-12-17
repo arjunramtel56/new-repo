@@ -2,6 +2,15 @@ import "dotenv/config";
 import { prisma } from "../lib/db";
 import { auth } from "../lib/auth";
 
+// Run in production with: ADMIN_EMAIL and ADMIN_PASSWORD set.
+// Demo users and demo shop data only go in when NODE_ENV is not production
+// or when SEED_DEMO=true is set on purpose.
+const isProd = process.env.NODE_ENV === "production";
+const withDemo = !isProd || process.env.SEED_DEMO === "true";
+const adminEmail = (process.env.ADMIN_EMAIL || "admin@reactify.np").toLowerCase();
+const adminPassword =
+  process.env.ADMIN_PASSWORD || (isProd ? "" : "Admin@12345");
+
 async function ensureUser(name: string, email: string, password: string) {
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) return existing;
@@ -11,7 +20,7 @@ async function ensureUser(name: string, email: string, password: string) {
   return result.user;
 }
 
-async function main() {
+async function seedPlans() {
   // Limit of -1 means unlimited.
   const plans = [
     {
@@ -93,23 +102,28 @@ async function main() {
       create: plan,
     });
   }
+}
 
-  const proPlan = await prisma.plan.findUniqueOrThrow({ where: { slug: "pro" } });
-
-  const admin = await ensureUser("Super Admin", "admin@reactify.np", "Admin@12345");
+async function seedAdmin() {
+  if (!adminPassword || adminPassword.length < 8) {
+    throw new Error(
+      "Set ADMIN_PASSWORD (at least 8 characters) before seeding in production.",
+    );
+  }
+  const admin = await ensureUser("Super Admin", adminEmail, adminPassword);
   await prisma.user.update({
     where: { id: admin.id },
     data: { role: "super_admin", emailVerified: true },
   });
+  console.log(`Super Admin: ${adminEmail}`);
+}
 
+async function seedDemo() {
+  const proPlan = await prisma.plan.findUniqueOrThrow({ where: { slug: "pro" } });
+  const admin = await ensureUser("Super Admin", adminEmail, adminPassword);
   const owner = await ensureUser("Sunrise Owner", "owner@demo.np", "Owner@12345");
   await prisma.user.update({
     where: { id: owner.id },
-    data: { emailVerified: true },
-  });
-
-  await prisma.user.updateMany({
-    where: { email: "customer@demo.np" },
     data: { emailVerified: true },
   });
 
@@ -228,6 +242,16 @@ async function main() {
     });
   }
 
+  // Active organisation for the demo owner.
+  await prisma.session.updateMany({
+    where: { userId: owner.id },
+    data: { activeOrganizationId: organization.id },
+  });
+
+  console.log("Demo data done. Owner: owner@demo.np / Owner@12345");
+}
+
+async function seedSiteDefaults() {
   if (!(await prisma.siteSetting.findUnique({ where: { key: "hero" } }))) {
     await prisma.siteSetting.createMany({
       data: [
@@ -331,16 +355,14 @@ async function main() {
       },
     });
   }
+}
 
-  // Active organisation for the demo owner.
-  await prisma.session.updateMany({
-    where: { userId: owner.id },
-    data: { activeOrganizationId: organization.id },
-  });
-
+async function main() {
+  await seedPlans();
+  await seedAdmin();
+  await seedSiteDefaults();
+  if (withDemo) await seedDemo();
   console.log("Seed done.");
-  console.log("Super Admin: admin@reactify.np / Admin@12345");
-  console.log("Owner: owner@demo.np / Owner@12345");
 }
 
 main()

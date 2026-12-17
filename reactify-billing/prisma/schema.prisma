@@ -573,6 +573,7 @@ model Invoice {
   vatPaisa      Int           @default(0)
   totalPaisa    Int           @default(0)
   paidPaisa     Int           @default(0)
+  printCount    Int           @default(0)
   notes         String?
   createdById   String
   createdAt     DateTime      @default(now())

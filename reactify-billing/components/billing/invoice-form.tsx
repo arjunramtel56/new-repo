@@ -37,6 +37,8 @@ type Line = {
   quantity: string;
   price: string;
   discount: string;
+  /** VAT rate in basis points: 0, 500 or 1300. */
+  taxRate: string;
 };
 
 export type InvoiceInitial = {
@@ -51,10 +53,11 @@ export type InvoiceInitial = {
     quantity: string;
     unitPricePaisa: number;
     discountPaisa: number;
+    taxRateBp: number;
   }[];
 };
 
-function emptyLine(): Line {
+function emptyLine(vatRegistered = false): Line {
   return {
     key: crypto.randomUUID(),
     productId: "",
@@ -62,6 +65,7 @@ function emptyLine(): Line {
     quantity: "1",
     price: "",
     discount: "",
+    taxRate: vatRegistered ? "1300" : "0",
   };
 }
 
@@ -85,8 +89,9 @@ export function InvoiceForm({
           quantity: String(Number(item.quantity)),
           price: paisaToInput(item.unitPricePaisa),
           discount: item.discountPaisa ? paisaToInput(item.discountPaisa) : "",
+          taxRate: String(vatRegistered ? item.taxRateBp : 0),
         }))
-      : [emptyLine()],
+      : [emptyLine(vatRegistered)],
   );
   const [customerId, setCustomerId] = useState(invoice?.customerId ?? "");
   const [invoiceDiscount, setInvoiceDiscount] = useState(
@@ -100,6 +105,7 @@ export function InvoiceForm({
           quantity: Number(line.quantity) || 0,
           unitPricePaisa: nprToPaisa(line.price || "0"),
           discountPaisa: nprToPaisa(line.discount || "0"),
+          taxRateBp: vatRegistered ? Number(line.taxRate) || 0 : 0,
         })),
         invoiceDiscountPaisa: nprToPaisa(invoiceDiscount || "0"),
         vatRateBp: vatRegistered ? 1300 : 0,
@@ -116,6 +122,7 @@ export function InvoiceForm({
         quantity: Number(line.quantity),
         unitPricePaisa: nprToPaisa(line.price || "0"),
         discountPaisa: nprToPaisa(line.discount || "0"),
+        taxRateBp: vatRegistered ? Number(line.taxRate) || 0 : 0,
       })),
   );
 
@@ -189,7 +196,7 @@ export function InvoiceForm({
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => setLines((prev) => [...prev, emptyLine()])}
+            onClick={() => setLines((prev) => [...prev, emptyLine(vatRegistered)])}
           >
             <Plus className="mr-1 size-4" /> Add line
           </Button>
@@ -200,7 +207,7 @@ export function InvoiceForm({
               key={line.key}
               className="grid gap-2 rounded-lg border p-3 sm:grid-cols-12 sm:items-end"
             >
-              <div className="sm:col-span-4">
+              <div className="sm:col-span-3">
                 <Label className="text-xs">Product</Label>
                 <Select
                   value={line.productId || "custom"}
@@ -223,7 +230,7 @@ export function InvoiceForm({
                   </SelectContent>
                 </Select>
               </div>
-              <div className="sm:col-span-3">
+              <div className="sm:col-span-2">
                 <Label className="text-xs">Description</Label>
                 <Input
                   value={line.description}
@@ -263,7 +270,24 @@ export function InvoiceForm({
                   }
                 />
               </div>
-              <div className="flex justify-end sm:col-span-1">
+              {vatRegistered ? (
+                <div className="sm:col-span-1">
+                  <Label className="text-xs">VAT</Label>
+                  <select
+                    value={line.taxRate}
+                    onChange={(event) =>
+                      updateLine(line.key, { taxRate: event.target.value })
+                    }
+                    aria-label="VAT rate"
+                    className="h-9 w-full rounded-md border bg-transparent px-1.5 text-sm"
+                  >
+                    <option value="1300">13%</option>
+                    <option value="500">5%</option>
+                    <option value="0">0%</option>
+                  </select>
+                </div>
+              ) : null}
+              <div className="flex justify-end sm:col-span-2">
                 <Button
                   type="button"
                   variant="ghost"
@@ -271,7 +295,7 @@ export function InvoiceForm({
                   onClick={() =>
                     setLines((prev) =>
                       prev.length === 1
-                        ? [emptyLine()]
+                        ? [emptyLine(vatRegistered)]
                         : prev.filter((item) => item.key !== line.key),
                     )
                   }
@@ -325,12 +349,28 @@ export function InvoiceForm({
               <span className="text-muted-foreground">Taxable</span>
               <span>{formatPaisa(totals.taxablePaisa)}</span>
             </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">
-                VAT {vatRegistered ? "13%" : "(not registered)"}
-              </span>
-              <span>{formatPaisa(totals.vatPaisa)}</span>
-            </div>
+            {vatRegistered ? (
+              totals.vatLines.length > 0 ? (
+                totals.vatLines.map((row) => (
+                  <div key={row.rateBp} className="flex justify-between">
+                    <span className="text-muted-foreground">
+                      VAT {row.rateBp / 100}% on {formatPaisa(row.taxablePaisa)}
+                    </span>
+                    <span>{formatPaisa(row.vatPaisa)}</span>
+                  </div>
+                ))
+              ) : (
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">VAT</span>
+                  <span>{formatPaisa(0)}</span>
+                </div>
+              )
+            ) : (
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">VAT (not registered)</span>
+                <span>{formatPaisa(0)}</span>
+              </div>
+            )}
             <div className="flex justify-between border-t pt-2 text-base font-semibold">
               <span>Total</span>
               <span>{formatPaisa(totals.totalPaisa)}</span>
