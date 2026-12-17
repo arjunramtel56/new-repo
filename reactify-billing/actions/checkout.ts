@@ -7,7 +7,7 @@ import { nepaliFiscalYear } from "@/lib/datetime";
 import { nextDocNumber } from "@/lib/numbering";
 import { assertWithinLimit } from "@/lib/rbac";
 import { clientIp, rateLimit, waitText } from "@/lib/rate-limit";
-import { deliveryChargeForDistrict, findDeliveryZone } from "@/lib/delivery";
+import { deliveryChargeForDistrict } from "@/lib/delivery";
 
 type CartLine = { productId: string; quantity: number };
 
@@ -124,15 +124,14 @@ export async function placeOrder(formData: FormData) {
       freeAbovePaisa: true,
     },
   });
-  const matchedZone = zones.length > 0 ? findDeliveryZone(zones, district) : null;
-  if (zones.length > 0 && !matchedZone) {
+  const shippingPaisaRaw = deliveryChargeForDistrict(zones, district, subtotalPaisa, {
+    chargePaisa: organization.storefront?.deliveryChargePaisa ?? 0,
+    freeAbovePaisa: organization.storefront?.freeDeliveryAbovePaisa ?? null,
+  });
+  if (zones.length > 0 && shippingPaisaRaw === null) {
     redirect(`${back}?error=${encodeURIComponent("Choose a delivery district we serve.")}`);
   }
-  const shippingPaisa =
-    deliveryChargeForDistrict(zones, district, subtotalPaisa, {
-      chargePaisa: organization.storefront?.deliveryChargePaisa ?? 0,
-      freeAbovePaisa: organization.storefront?.freeDeliveryAbovePaisa ?? null,
-    }) ?? 0;
+  const shippingPaisa = shippingPaisaRaw ?? 0;
 
   const couponCode = text(formData, "coupon").toUpperCase();
 
@@ -225,7 +224,7 @@ export async function placeOrder(formData: FormData) {
           vatDiscountPaisa,
           shipName: name,
           shipPhone: phone,
-          shipAddress: matchedZone ? `${address}, ${district}` : address,
+          shipAddress: zones.length > 0 ? `${address}, ${district}` : address,
           notes: notes || null,
           items: {
             create: lines.map((line) => ({

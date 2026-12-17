@@ -33,13 +33,10 @@ export async function updateStoreConfig(formData: FormData) {
   });
 
   const sections = [
-    { type: "hero", title: heroTitle, subtitle: heroSubtitle, ctaLabel: heroCta },
+    ...(heroTitle ? [{ type: "hero", title: heroTitle, subtitle: heroSubtitle, ctaLabel: heroCta }] : []),
     { type: "featured", title: featuredTitle },
     ...others,
-  ].filter((section) => {
-    if ((section as { type?: string }).type === "hero") return Boolean(heroTitle);
-    return true;
-  }) as Prisma.InputJsonValue;
+  ] as Prisma.InputJsonValue;
 
   const theme = {
     primary: text(formData, "primaryColor") || "#047857",
@@ -111,7 +108,7 @@ export async function createDeliveryZone(formData: FormData) {
       name,
       districts,
       chargePaisa,
-      freeAbovePaisa: freeAbovePaisa && freeAbovePaisa > 0 ? freeAbovePaisa : null,
+      freeAbovePaisa: freeAbovePaisa !== null && freeAbovePaisa > 0 ? freeAbovePaisa : null,
       isActive: formData.get("isActive") !== null,
     },
   });

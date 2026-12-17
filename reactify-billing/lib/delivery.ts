@@ -9,14 +9,12 @@ export type DeliveryZoneOption = {
 export function findDeliveryZone(zones: DeliveryZoneOption[], district: string) {
   const key = district.trim().toLowerCase();
   if (!key) return null;
-  return (
-    zones.find((zone) =>
-      zone.districts.some((name) => name.trim().toLowerCase() === key),
-    ) ?? null
-  );
+  return zones.find((zone) =>
+    zone.districts.some((name) => name.trim().toLowerCase() === key),
+  ) ?? null;
 }
 
-export function zoneDeliveryCharge(zone: DeliveryZoneOption, subtotalPaisa: number) {
+function zoneDeliveryCharge(zone: DeliveryZoneOption, subtotalPaisa: number) {
   if (zone.freeAbovePaisa !== null && subtotalPaisa >= zone.freeAbovePaisa) return 0;
   return Math.max(0, zone.chargePaisa);
 }
@@ -44,9 +42,8 @@ export function deliveryChargeForDistrict(
   fallback: { chargePaisa: number; freeAbovePaisa: number | null },
 ): number | null {
   if (zones.length === 0) {
-    return fallback.freeAbovePaisa !== null && subtotalPaisa >= fallback.freeAbovePaisa
-      ? 0
-      : Math.max(0, fallback.chargePaisa);
+    if (fallback.freeAbovePaisa !== null && subtotalPaisa >= fallback.freeAbovePaisa) return 0;
+    return Math.max(0, fallback.chargePaisa);
   }
   const zone = findDeliveryZone(zones, district);
   return zone ? zoneDeliveryCharge(zone, subtotalPaisa) : null;
