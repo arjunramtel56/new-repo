@@ -17,6 +17,7 @@ import {
   Store,
   TicketPercent,
   Truck,
+  Upload,
   Users,
   Wallet,
 } from "lucide-react";
@@ -34,6 +35,7 @@ const links = [
   { href: "/dashboard/products", label: "Products", icon: Package },
   { href: "/dashboard/categories", label: "Categories", icon: FolderTree },
   { href: "/dashboard/stock", label: "Stock", icon: Boxes },
+  { href: "/dashboard/import", label: "Import", icon: Upload },
   { href: "/dashboard/customers", label: "Customers", icon: Users },
   { href: "/dashboard/orders", label: "Orders", icon: ShoppingCart, ecommerce: true },
   { href: "/dashboard/returns", label: "Returns", icon: RotateCcw, ecommerce: true },
