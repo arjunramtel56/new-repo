@@ -47,6 +47,8 @@ const nextConfig: NextConfig = {
     },
   },
   turbopack: {
+    // Keep the project folder as the root, also inside Docker (/app).
+    root: process.cwd(),
     rules: {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],

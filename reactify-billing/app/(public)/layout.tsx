@@ -24,12 +24,15 @@ export default async function PublicLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const menu = await prisma.menu.findUnique({
-    where: { key: "header" },
-    include: {
-      items: { where: { parentId: null }, orderBy: { sortOrder: "asc" } },
-    },
-  });
+  // The public page must still open when the database is down or empty.
+  const menu = await prisma.menu
+    .findUnique({
+      where: { key: "header" },
+      include: {
+        items: { where: { parentId: null }, orderBy: { sortOrder: "asc" } },
+      },
+    })
+    .catch(() => null);
 
   // Admin menu items come first, then any default link they do not cover.
   const menuItems =

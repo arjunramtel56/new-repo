@@ -1,0 +1,15 @@
+# Only used when the build context is the repo root.
+# Prefer Base Directory /reactify-billing with Dockerfile Location /Dockerfile.
+.git
+docs
+shots
+*.zip
+*.bundle
+reactify-billing/node_modules
+reactify-billing/.next
+reactify-billing/.pgdata
+reactify-billing/cache
+reactify-billing/lib/generated
+reactify-billing/.env
+reactify-billing/.env*
+reactify-billing/*.tsbuildinfo

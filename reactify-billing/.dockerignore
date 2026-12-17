@@ -1,0 +1,33 @@
+# dependencies and build output
+node_modules
+.next
+out
+build
+coverage
+*.tsbuildinfo
+next-env.d.ts
+
+# local secrets and env files
+.env
+.env*
+.env.*
+
+# local database, generated client and caches
+.pgdata
+lib/generated
+cache
+
+# repo and local files
+.git
+.gitignore
+Dockerfile
+.dockerignore
+docker-compose.yml
+README.md
+AGENTS.md
+docs
+scripts
+*.zip
+*.bundle
+shots
+npm-debug.log*

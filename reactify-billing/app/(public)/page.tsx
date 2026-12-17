@@ -116,7 +116,8 @@ const FAQ = [
 ];
 
 export default async function HomePage() {
-  const [heroSetting, featureSetting, banners, plans] = await Promise.all([
+  // Keep the landing page open when the database is down or empty.
+  const data = await Promise.all([
     prisma.siteSetting.findUnique({ where: { key: "hero" } }),
     prisma.siteSetting.findUnique({ where: { key: "features" } }),
     prisma.banner.findMany({
@@ -129,7 +130,12 @@ export default async function HomePage() {
       orderBy: { sortOrder: "asc" },
       take: 3,
     }),
-  ]);
+  ]).catch(() => null);
+
+  const heroSetting = data?.[0] ?? null;
+  const featureSetting = data?.[1] ?? null;
+  const banners = data?.[2] ?? [];
+  const plans = data?.[3] ?? [];
 
   const hero = (heroSetting?.value ?? {}) as Hero;
   const customFeatures = (featureSetting?.value ?? []) as Feature[];

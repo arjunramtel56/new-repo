@@ -1,14 +1,12 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
-// Simple check for uptime monitors and deploys: the app and the database are up.
+// Liveness check for Coolify and uptime monitors. It does not query the
+// database, so a database outage does not make the container unhealthy.
 export async function GET() {
-  try {
-    await prisma.$queryRaw`SELECT 1`;
-    return NextResponse.json({ ok: true, database: "up" });
-  } catch {
-    return NextResponse.json({ ok: false, database: "down" }, { status: 503 });
-  }
+  return NextResponse.json(
+    { ok: true, service: "reactify-billing" },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }
