@@ -13,11 +13,11 @@ checks with real sessions, and a live order with a coupon code.
 | `npx eslint .` | Pass, no errors and no warnings |
 | `npx tsc --noEmit` | Pass |
 | `npm run build` | Pass, all routes built |
-| 9 public pages, 404 page | 200, unknown path 404 |
-| 21 dashboard pages with an owner session | All 200 |
-| 10 admin pages with a Super Admin session | All 200 |
+| 8 public pages, 404 page | 200, unknown path 404 |
+| 32 dashboard pages with an owner session | All 200 |
+| 12 admin pages with a Super Admin session | All 200 |
 | Store home, cart, product, order pages | All 200 |
-| Invoice detail, edit guard, 4 print formats | 200, issued invoice edit is a redirect, each paper has its own `@page` size |
+| Invoice detail, edit guard, 3 print formats | 200, issued invoice edit is a redirect, each paper has its own `@page` size |
 | Order with coupon `DASHAIN10` | Subtotal 640.00, discount 64.00, delivery 100.00, total 676.00, payment 676.00, stock 12 to 10, coupon used count 1 |
 
 ## Security review, 13 December 2026
@@ -83,8 +83,8 @@ checks with real sessions, and a live order with a coupon code.
 | --- | --- | --- |
 | Build | `npx tsc --noEmit`, `npm run build` | Pass, no errors |
 | Public pages | `/`, `/features`, `/pricing`, `/about`, `/contact`, `/terms`, `/privacy`, `/pages/about` | 200 |
-| Dashboard | 18 pages with an owner session | All 200 |
-| Admin | 10 pages with a Super Admin session | All 200 |
+| Dashboard | 32 pages with an owner session | All 200 |
+| Admin | 12 pages with a Super Admin session | All 200 |
 | Storefront | home, cart, checkout, order page | 200, order placed |
 | Login gate | `/dashboard` without a session | 307 to `/login` |
 | Role gate | Owner opens `/admin` | 307 to `/dashboard` |
@@ -95,7 +95,7 @@ checks with real sessions, and a live order with a coupon code.
 | Delivery | Order with NPR 100 delivery charge | Stored: 75 + 100 = 175, stock down 1 |
 | VAT export | `/dashboard/reports/vat` | Real `.xlsx` file with three sheets |
 | Subdomain | `slug.localhost:3000` | Rewrites to `/store/slug` |
-| Print paper | A4, A5, 58 mm and 80 mm print URLs | 200, each with its own `@page` size |
+| Print paper | 58 mm, 80 mm and A5 print URLs | 200, each with its own `@page` size |
 | 404 | Any unknown path | Custom page, HTTP 404 |
 
 ## Problems found and fixed in this audit
@@ -124,6 +124,7 @@ checks with real sessions, and a live order with a coupon code.
 - `/dashboard/reviews` — approve or hide customer reviews.
 - `/dashboard/returns` — log a return, approve or reject it, then mark goods received
   (stock goes back with a `RETURN` ledger row) and refunded.
+- `/dashboard/import` — import products and customers from Excel.
 - Staff seats now count staff only, and accepting an invite checks the plan.
 - A credit note that restocks now writes a `CREDIT_NOTE` stock row.
 
@@ -132,12 +133,15 @@ checks with real sessions, and a live order with a coupon code.
 ### High
 - **2FA is not switched on** for Owner and Super Admin. The `two_factor` table exists; the
   Better Auth plugin is not loaded and there is no enrolment screen.
-- **Return requests are logged by staff, not by customers.** The shop has no return button yet.
+- **Return requests can now be sent by customers from the store order page.** Staff still
+  approve or reject them and mark goods received.
 - **No password reset by email.** A user who forgets the password has no way back in.
 
 ### Closed since the last audit
 - Login, sign-up and store orders are rate limited. See the security table above.
 - The eSewa payment callback needs a good signature.
+- Customers can request a return from the store order page.
+- Category screens now exist for the dashboard and the store.
 
 ### Medium
 
@@ -157,7 +161,8 @@ checks with real sessions, and a live order with a coupon code.
 
 ### Low
 - **Nepali and English switch is not built.** All screens are in English.
-- **No product variants or category screens**, although the tables exist.
+- **No product variants** (the table exists, but there is no screen yet). Category screens
+  now exist (`/dashboard/categories` and the store chips).
 - **Docker image, backup and restore scripts are written but not run** in this host.
 - **Live eSewa, Khalti, Fonepay and SMS calls are untested** without merchant keys.
 
