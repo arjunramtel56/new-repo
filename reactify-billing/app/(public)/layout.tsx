@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { Button } from "@/components/ui/button";
+import { BrandLogo } from "@/components/brand-logo";
 
 // The header menu comes from the database and can change in /admin/website.
 // Render on each request so the build never needs a database connection.
@@ -54,13 +55,8 @@ export default async function PublicLayout({
     <div className="flex min-h-svh flex-col bg-white">
       <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur">
         <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4">
-          <Link href="/" className="flex items-center gap-2">
-            <span className="flex size-8 items-center justify-center rounded-lg bg-emerald-700 text-sm font-bold text-white">
-              R
-            </span>
-            <span className="text-lg font-semibold tracking-tight text-slate-900">
-              Reactify
-            </span>
+          <Link href="/" className="min-w-0">
+            <BrandLogo textClassName="text-sm sm:text-base" />
           </Link>
 
           <nav className="hidden items-center gap-1 text-sm md:flex">
@@ -107,14 +103,7 @@ export default async function PublicLayout({
       <footer className="border-t bg-slate-50">
         <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-12 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-3">
-            <div className="flex items-center gap-2">
-              <span className="flex size-8 items-center justify-center rounded-lg bg-emerald-700 text-sm font-bold text-white">
-                R
-              </span>
-              <span className="font-semibold text-slate-900">
-                Reactify Billing System
-              </span>
-            </div>
+            <BrandLogo textClassName="text-sm sm:text-base" />
             <p className="text-sm text-slate-600">
               Billing and online selling for Nepali businesses. Made in
               Kathmandu.
@@ -172,7 +161,7 @@ export default async function PublicLayout({
 
         <div className="border-t">
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-4 py-5 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
-            <p>© {new Date().getFullYear()} Reactify Billing System. All rights reserved.</p>
+            <p>© {new Date().getFullYear()} Digital Billing System. All rights reserved.</p>
             <p>Prices in NPR · Asia/Kathmandu time · PAN and 13% VAT ready</p>
           </div>
         </div>

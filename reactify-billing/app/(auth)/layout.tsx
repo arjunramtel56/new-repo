@@ -1,10 +1,11 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowRight, CheckCircle2, Quote } from "lucide-react";
+import { BrandLogo } from "@/components/brand-logo";
 
 export const metadata: Metadata = {
   title: "Log in",
-  description: "Log in to your Reactify Billing System workspace.",
+  description: "Log in to your Digital Billing System workspace.",
 };
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
@@ -15,11 +16,8 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           aria-hidden
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(16,185,129,0.25),transparent_55%)]"
         />
-        <Link href="/" className="relative flex items-center gap-2">
-          <span className="flex size-8 items-center justify-center rounded-lg bg-white text-sm font-bold text-emerald-900">
-            R
-          </span>
-          <span className="text-lg font-semibold tracking-tight">Reactify</span>
+        <Link href="/" className="relative">
+          <BrandLogo inverted />
         </Link>
 
         <div className="relative space-y-8">
@@ -60,7 +58,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         </div>
 
         <div className="relative flex items-center justify-between text-xs text-emerald-100/60">
-          <p>© {new Date().getFullYear()} Reactify Billing System</p>
+          <p>© {new Date().getFullYear()} Digital Billing System</p>
           <div className="flex gap-4">
             <Link href="/terms" className="hover:text-emerald-50">
               Terms
@@ -74,11 +72,8 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
 
       <div className="flex flex-col bg-white">
         <div className="flex items-center justify-between p-5 lg:justify-end">
-          <Link href="/" className="flex items-center gap-2 lg:hidden">
-            <span className="flex size-8 items-center justify-center rounded-lg bg-emerald-700 text-sm font-bold text-white">
-              R
-            </span>
-            <span className="font-semibold tracking-tight">Reactify</span>
+          <Link href="/" className="min-w-0 lg:hidden">
+            <BrandLogo textClassName="text-sm" />
           </Link>
           <Link
             href="/"
@@ -93,7 +88,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         </div>
 
         <p className="px-5 pb-6 text-center text-xs text-slate-500 lg:hidden">
-          © {new Date().getFullYear()} Reactify Billing System · Kathmandu, Nepal
+          © {new Date().getFullYear()} Digital Billing System · Kathmandu, Nepal
         </p>
       </div>
     </div>

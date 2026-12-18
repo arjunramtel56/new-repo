@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireBusiness } from "@/lib/tenant";
 import { assertWithinLimit } from "@/lib/rbac";
+import { safeErrorMessage } from "@/lib/errors";
 
 function text(formData: FormData, key: string) {
   return String(formData.get(key) ?? "").trim();
@@ -25,7 +26,7 @@ export async function createCustomer(formData: FormData) {
   try {
     assertWithinLimit(organization.plan, "maxCustomers", count, "customers");
   } catch (error) {
-    go("/dashboard/customers", (error as Error).message);
+    go("/dashboard/customers", safeErrorMessage(error, "Could not save the customer."));
   }
 
   await prisma.customer.create({

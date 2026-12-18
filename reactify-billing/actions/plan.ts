@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { nprToPaisa } from "@/lib/money";
 import { requireOwner, requireSuperAdmin } from "@/lib/tenant";
+import { safeErrorMessage } from "@/lib/errors";
 
 function text(formData: FormData, key: string) {
   return String(formData.get(key) ?? "").trim();
@@ -148,7 +149,7 @@ export async function assignPlan(formData: FormData) {
     });
   } catch (error) {
     redirect(
-      `/dashboard/settings/plan?error=${encodeURIComponent((error as Error).message)}`,
+      `/dashboard/settings/plan?error=${encodeURIComponent(safeErrorMessage(error, "Could not change the plan."))}`,
     );
   }
 

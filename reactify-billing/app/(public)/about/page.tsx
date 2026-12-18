@@ -4,9 +4,9 @@ import { HeartHandshake, Landmark, MapPin, ReceiptText, ShieldCheck } from "luci
 import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = {
-  title: "About — Reactify Billing System",
+  title: "About — Digital Billing System",
   description:
-    "Reactify Billing System helps Nepali businesses bill customers and sell online from one place.",
+    "Digital Billing System helps Nepali businesses bill customers and sell online from one place.",
 };
 
 const VALUES = [
@@ -43,9 +43,9 @@ export default function AboutPage() {
           Software built around Nepali shop work
         </h1>
         <p className="text-lg text-slate-600">
-          Most billing tools are made for another country. Reactify starts from
-          the counter: a queue, a thermal printer and a tax office that wants
-          clear records.
+          Most billing tools are made for another country. Digital Billing
+          System starts from the counter: a queue, a thermal printer and a tax
+          office that wants clear records.
         </p>
       </div>
 
@@ -57,8 +57,8 @@ export default function AboutPage() {
           <p className="text-slate-600">
             Shops often keep bills in one program and their online orders in
             another. Stock goes wrong, and the VAT report has to be rebuilt by
-            hand. Reactify puts the counter and the online shop on one set of
-            products, stock and invoices.
+            hand. Digital Billing System puts the counter and the online shop on
+            one set of products, stock and invoices.
           </p>
           <p className="text-slate-600">
             It also has to work on a slow connection. The POS keeps billing when

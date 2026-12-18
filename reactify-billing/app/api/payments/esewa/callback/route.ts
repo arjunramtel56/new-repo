@@ -21,6 +21,12 @@ export async function GET(request: NextRequest) {
   const orderPath = `/store/${order.business.slug}/order/${order.id}`;
   const orderUrl = new URL(orderPath, request.url);
 
+  if (order.status === "CANCELLED") {
+    return NextResponse.redirect(
+      new URL(`${orderPath}?error=Cancelled%20orders%20cannot%20be%20paid`, request.url),
+    );
+  }
+
   if (decoded.status !== "COMPLETE") return NextResponse.redirect(orderUrl);
 
   // The callback must carry a good eSewa signature. A missing signature is a
@@ -45,16 +51,23 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  await prisma.$transaction([
-    prisma.payment.updateMany({
+  const paid = await prisma.$transaction(async (tx) => {
+    const updated = await tx.order.updateMany({
+      where: { id: order.id, status: { not: "CANCELLED" } },
+      data: { status: "CONFIRMED" },
+    });
+    if (updated.count === 0) return false;
+    await tx.payment.updateMany({
       where: { orderId: order.id, status: { not: "PAID" } },
       data: { status: "PAID", reference: decoded.transaction_uuid, paidAt: new Date() },
-    }),
-    prisma.order.update({
-      where: { id: order.id },
-      data: { status: "CONFIRMED" },
-    }),
-  ]);
+    });
+    return true;
+  });
+  if (!paid) {
+    return NextResponse.redirect(
+      new URL(`${orderPath}?error=Cancelled%20orders%20cannot%20be%20paid`, request.url),
+    );
+  }
 
   return NextResponse.redirect(orderUrl);
 }

@@ -10,6 +10,7 @@ function createClient() {
   return new PrismaClient({ adapter });
 }
 
+// Reuse one client in every environment. On serverless hosts (Vercel), this
+// stops each warm function from opening a new PostgreSQL pool.
 export const prisma = globalForPrisma.prisma ?? createClient();
-
-if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
+globalForPrisma.prisma = prisma;

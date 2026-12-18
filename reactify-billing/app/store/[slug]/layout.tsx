@@ -39,7 +39,7 @@ export default async function StoreLayout({
           </Link>
           <div className="flex items-center gap-2">
             <Button asChild variant="ghost" size="sm">
-              <Link href="/">Reactify</Link>
+              <Link href="/">Digital Billing System</Link>
             </Button>
             <Button asChild size="sm" className="bg-emerald-700 hover:bg-emerald-800">
               <Link href={`/store/${slug}/cart`}>Cart</Link>

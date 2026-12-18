@@ -7,6 +7,7 @@ import { nprToPaisa } from "@/lib/money";
 import { requireBusiness } from "@/lib/tenant";
 import { assertBilling } from "@/lib/rbac";
 import { addCustomerLedgerEntry } from "@/lib/ledger";
+import { safeErrorMessage } from "@/lib/errors";
 
 const methods = ["CASH", "ESEWA", "KHALTI", "FONEPAY", "BANK", "CARD"] as const;
 
@@ -89,7 +90,7 @@ export async function recordPayment(formData: FormData) {
     });
   } catch (error) {
     redirect(
-      `/dashboard/invoices/${invoiceId}?error=${encodeURIComponent((error as Error).message)}`,
+      `/dashboard/invoices/${invoiceId}?error=${encodeURIComponent(safeErrorMessage(error, "Could not record the payment."))}`,
     );
   }
 

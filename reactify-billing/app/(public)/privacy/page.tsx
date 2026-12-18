@@ -2,8 +2,8 @@ import Link from "next/link";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Privacy policy — Reactify Billing System",
-  description: "What data Reactify Billing System collects and how it is used.",
+  title: "Privacy policy — Digital Billing System",
+  description: "What data Digital Billing System collects and how it is used.",
 };
 
 const SECTIONS = [
@@ -69,7 +69,7 @@ export default function PrivacyPage() {
         </h1>
         <p className="text-sm text-slate-500">Last updated: 12 December 2026</p>
         <p className="text-slate-600">
-          This policy explains what Reactify Billing System does with your data.
+          This policy explains what Digital Billing System does with your data.
           We keep it short and plain.
         </p>
       </div>

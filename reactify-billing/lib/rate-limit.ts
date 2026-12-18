@@ -42,9 +42,16 @@ export async function rateLimit(
 
 export async function clientIp() {
   const list = await headers();
+  // Platform headers are set by the host edge. The reverse proxy must overwrite
+  // X-Forwarded-For; otherwise a direct client can send a false value.
+  const platform =
+    list.get("x-vercel-forwarded-for") ??
+    list.get("cf-connecting-ip") ??
+    list.get("x-real-ip");
+  if (platform) return platform.split(",")[0].trim();
   const forwarded = list.get("x-forwarded-for");
   if (forwarded) return forwarded.split(",")[0].trim();
-  return list.get("x-real-ip") ?? "unknown";
+  return "unknown";
 }
 
 export function waitText(seconds: number) {

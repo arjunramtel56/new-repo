@@ -7,8 +7,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
 export const metadata: Metadata = {
-  title: "Contact — Reactify Billing System",
-  description: "Talk to the Reactify team in Kathmandu about billing, plans or setup.",
+  title: "Contact — Digital Billing System",
+  description: "Talk to the Digital Billing System team in Kathmandu about billing, plans or setup.",
 };
 
 const DETAILS = [

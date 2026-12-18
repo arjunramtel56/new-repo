@@ -61,9 +61,9 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  if (sessionCookie && (pathname === "/login" || pathname === "/register")) {
-    return NextResponse.redirect(new URL("/dashboard", request.url));
-  }
+  // Do not send a cookie holder away from /login or /register here. A stale
+  // cookie is not a valid session. The login page and dashboard layout check
+  // the real session, so stale cookies cannot cause a redirect loop.
 
   return NextResponse.next();
 }

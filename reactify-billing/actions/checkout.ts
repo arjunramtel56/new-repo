@@ -8,6 +8,7 @@ import { nextDocNumber } from "@/lib/numbering";
 import { assertWithinLimit } from "@/lib/rbac";
 import { clientIp, rateLimit, waitText } from "@/lib/rate-limit";
 import { deliveryChargeForDistrict } from "@/lib/delivery";
+import { safeErrorMessage } from "@/lib/errors";
 
 type CartLine = { productId: string; quantity: number };
 
@@ -277,7 +278,7 @@ export async function placeOrder(formData: FormData) {
       return order.id;
     });
   } catch (error) {
-    redirect(`${back}?error=${encodeURIComponent((error as Error).message || "Could not place the order.")}`);
+    redirect(`${back}?error=${encodeURIComponent(safeErrorMessage(error, "Could not place the order."))}`);
   }
 
   if (method === "ESEWA") redirect(`/api/payments/esewa/initiate?orderId=${orderId}`);

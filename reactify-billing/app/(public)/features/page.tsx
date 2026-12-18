@@ -26,7 +26,7 @@ import {
 import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = {
-  title: "Features — Reactify Billing System",
+  title: "Features — Digital Billing System",
   description:
     "Billing, POS, VAT reports, stock, e-commerce, payments and plans for Nepali businesses.",
 };

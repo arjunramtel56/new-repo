@@ -114,11 +114,12 @@ export async function login(formData: FormData): Promise<AuthResult> {
   const password = String(formData.get("password") ?? "");
   const next = String(formData.get("next") ?? "");
 
-  // Slow down password guessing: per email and per network.
+  // Slow down password guessing per network and per email+network. A stranger
+  // on another network cannot lock a known email address.
   const ip = await clientIp();
   const checks = await Promise.all([
     rateLimit(`login:ip:${ip}`, 20, 10 * 60 * 1000),
-    rateLimit(`login:email:${email}`, 5, 10 * 60 * 1000),
+    rateLimit(`login:email:${email}:ip:${ip}`, 5, 10 * 60 * 1000),
   ]);
   const blocked = checks.find((check) => !check.ok);
   if (blocked && !blocked.ok) {

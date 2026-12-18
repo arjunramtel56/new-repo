@@ -30,8 +30,22 @@ Set these in Coolify → the app → Environment Variables. See
 | `NEXT_PUBLIC_APP_URL` | `https://www.digitalbillingsystem.reactifysofttech.com.np` |
 | `NEXT_PUBLIC_ROOT_DOMAIN` | `digitalbillingsystem.reactifysofttech.com.np` |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | First Super Admin login for seeding (8+ characters) |
+| `SMTP_HOST` | Mail server, for example `mail.reactifysofttech.com.np` |
+| `SMTP_PORT` | `465` for SSL, or `587` for STARTTLS |
+| `SMTP_USER` | Mailbox login, for example `noreply@reactifysofttech.com.np` |
+| `SMTP_PASS` | Mailbox password. Set it in the hosting panel only |
+| `SMTP_FROM` | Sender header, for example `Reactify <noreply@reactifysofttech.com.np>` |
 
-Payment and SMS keys are optional. Leave them empty to keep those methods off.
+Payment, SMS and SMTP keys are optional. Leave them empty to keep those methods off.
+The app does not have an email sender yet. These SMTP values are ready for the first
+email feature (for example password reset or invite mail).
+
+Some database providers give more than one variable name, such as
+`DATABASE_URL_POOLED`, `POSTGRES_URL` or `PRISMA_DATABASE_URL`. The app reads
+`DATABASE_URL` only. Put the pooled URL in `DATABASE_URL` for Vercel. A short
+host name such as `nq8zvjiklvxf17rxzwfittsi` is an internal container name. It
+works only from the same Docker network. Vercel needs a public host name with
+SSL or a pooler.
 
 `NEXT_PUBLIC_*` values are written into the browser bundle at build time. Set
 them before the first build, and rebuild after a change.
@@ -61,6 +75,30 @@ them before the first build, and rebuild after a change.
    Admin and the default site text still get created.
 6. **Env example.** `.env.production.example` lists every variable with no
    secrets.
+7. **Docker build and runtime.** `Dockerfile` now takes
+   `NEXT_PUBLIC_APP_URL` and `NEXT_PUBLIC_ROOT_DOMAIN` as build arguments,
+   copies files with `--chown=app:app`, and uses `${PORT:-3000}` in the health
+   check. A failed `prisma migrate deploy` now exits with code 1 and logs the
+   error, so the host shows a failed deploy instead of a half-working app.
+8. **Windows start script.** `npm start` is now `next start`. Next.js reads
+   `PORT` itself, so the Unix `${PORT:-3000}` syntax is gone.
+9. **Database client.** `lib/db.ts` reuses one Prisma client in production too,
+   which avoids extra connection pools on Vercel.
+10. **Error screens and readiness.** `app/error.tsx` and `app/loading.tsx` give
+    a clear message when a page fails. `/api/health` stays as a liveness check;
+    new `/api/ready` tests the database and returns 503 when it is down.
+11. **Stale login cookie.** `proxy.ts` no longer sends a cookie holder away
+    from `/login` or `/register`, so a stale cookie cannot cause a redirect
+    loop. The dashboard layout checks the real session.
+12. **Cancelled orders.** eSewa and Khalti callbacks and COD marking now refuse
+    a cancelled order. The order and payment updates run in one transaction.
+13. **Safe error messages.** Actions use `safeErrorMessage` in
+    `lib/errors.ts`. Database details stay in the server log, not in redirect
+    URLs.
+14. **Login limits.** The per-email login limit now includes the network
+    address, so another network cannot lock a known email. `clientIp()` prefers
+    platform headers (`x-vercel-forwarded-for`, `cf-connecting-ip`, `x-real-ip`)
+    before `x-forwarded-for`. The proxy must overwrite forwarded headers.
 
 ## Vercel deployment
 
@@ -83,21 +121,42 @@ them before the first build, and rebuild after a change.
 ## Deploy steps
 
 1. Push `main` to the repository that Coolify builds
-   (`reactifysofttech/digitalbillingsystemweb`).
+   (`arjunramtel56/new-repo`, branch `main`).
 2. In Coolify, check the app:
+   - **Base Directory:** `/reactify-billing`. The repo root has no
+     `package.json` or `Dockerfile`.
    - Build pack: Dockerfile (`Dockerfile` in `reactify-billing/`).
    - Port: 3000.
+   - Build arguments (build time, not only runtime):
+     `NEXT_PUBLIC_APP_URL=https://www.digitalbillingsystem.reactifysofttech.com.np`
+     and `NEXT_PUBLIC_ROOT_DOMAIN=digitalbillingsystem.reactifysofttech.com.np`.
+     Public values are written into the browser bundle during `next build`.
+     Rebuild after you change them.
    - Domain: `https://www.digitalbillingsystem.reactifysofttech.com.np,https://digitalbillingsystem.reactifysofttech.com.np`.
    - Environment variables: table above.
-3. Deploy. The container command `npx prisma migrate deploy && npm run start`
-   applies all migrations before the server starts.
+3. Deploy. The container runs `npx prisma migrate deploy` first. If a migration
+   fails, the container logs `[startup] Database migration failed` and exits
+   with code 1. Fix the database URL or migration, then deploy again.
 4. First time only, open the app terminal in Coolify and run:
    `npx prisma db seed`
    with `ADMIN_EMAIL` and `ADMIN_PASSWORD` set. Then log in at `/login` as that
    Super Admin and change nothing else — the password stays the one you set.
-5. Check `https://www.digitalbillingsystem.reactifysofttech.com.np/api/health`.
+5. Check the liveness and database readiness endpoints:
+   - `https://www.digitalbillingsystem.reactifysofttech.com.np/api/health`
+     returns `{"ok":true}`.
+   - `https://www.digitalbillingsystem.reactifysofttech.com.np/api/ready`
+     returns `{"ok":true,"database":"up"}`, or 503 when the database is down.
 6. Log in in `/login`, open `/dashboard`, `/dashboard/pos`, `/dashboard/invoices`
    and `/dashboard/reports`. Try one invoice and its print page.
+
+For a local Docker build, pass the same public values:
+
+```
+docker build \
+  --build-arg NEXT_PUBLIC_APP_URL="https://www.digitalbillingsystem.reactifysofttech.com.np" \
+  --build-arg NEXT_PUBLIC_ROOT_DOMAIN="digitalbillingsystem.reactifysofttech.com.np" \
+  -t digital-billing .
+```
 
 ## Security notes for the server
 
@@ -117,9 +176,12 @@ PORT=3100 npm run start
 
 - Build passed with no database reachable.
 - `/`, `/about`, `/features`, `/pricing`, `/contact`, `/terms`, `/privacy`,
-  `/login`, `/register`, `/store/sunrise-traders` returned 200.
+  `/login`, `/register` returned 200 while the database was down. A store page
+  shows the friendly error screen instead of a raw Prisma error.
 - `/dashboard` and `/admin` redirected to `/login` without a session.
-- `/api/health` returned `{"ok":true,"database":"up"}`.
+- `/api/health` returned `{"ok":true}`. `/api/ready` returned 503 with
+  `{"ok":false,"database":"down"}` without a database, and 200 with
+  `{"ok":true,"database":"up"}` when the database is reachable.
 - Security headers were present (`X-Frame-Options`, `X-Content-Type-Options`,
   `Referrer-Policy`, `Permissions-Policy`, `Strict-Transport-Security`,
   `Content-Security-Policy`).

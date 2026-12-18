@@ -26,7 +26,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Reactify Billing System — Billing, VAT and online store for Nepal",
+  title: "Digital Billing System — Billing, VAT and online store for Nepal",
   description:
     "Make VAT invoices, track stock and sell online. One workspace and one storefront for every Nepali business. Start free.",
 };
@@ -207,7 +207,7 @@ export default async function HomePage() {
                 <span className="size-2 rounded-full bg-amber-300" />
                 <span className="size-2 rounded-full bg-emerald-300" />
                 <span className="ml-2 text-xs text-slate-400">
-                  reactify.np/dashboard/pos
+                  yourbusiness.np/dashboard/pos
                 </span>
               </div>
 

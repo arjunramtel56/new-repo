@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireBusiness } from "@/lib/tenant";
 import { assertEcommerce } from "@/lib/rbac";
+import { safeErrorMessage } from "@/lib/errors";
 
 const statuses = [
   "PENDING",
@@ -68,7 +69,7 @@ export async function updateOrderStatus(formData: FormData) {
       });
     });
   } catch (error) {
-    redirect(`/dashboard/orders/${id}?error=${encodeURIComponent((error as Error).message)}`);
+    redirect(`/dashboard/orders/${id}?error=${encodeURIComponent(safeErrorMessage(error, "Could not update the order."))}`);
   }
 
   revalidatePath("/dashboard/orders");
@@ -87,6 +88,9 @@ export async function markCodPaid(formData: FormData) {
         include: { payments: true },
       });
       if (!order) throw new Error("Order not found.");
+      if (order.status === "CANCELLED") {
+        throw new Error("A cancelled order cannot be marked as paid.");
+      }
       if (order.paymentMethod !== "COD") {
         throw new Error("Only a cash-on-delivery order can be marked as paid here.");
       }
@@ -101,7 +105,7 @@ export async function markCodPaid(formData: FormData) {
       await tx.order.update({ where: { id: order.id }, data: { status: "COMPLETED" } });
     });
   } catch (error) {
-    redirect(`/dashboard/orders/${orderId}?error=${encodeURIComponent((error as Error).message)}`);
+    redirect(`/dashboard/orders/${orderId}?error=${encodeURIComponent(safeErrorMessage(error, "Could not update the order."))}`);
   }
 
   revalidatePath("/dashboard/orders");

@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { nepaliFiscalYear } from "@/lib/datetime";
 import { clientIp, rateLimit, waitText } from "@/lib/rate-limit";
+import { safeErrorMessage } from "@/lib/errors";
 
 function text(formData: FormData, key: string) {
   return String(formData.get(key) ?? "").trim();
@@ -89,7 +90,7 @@ export async function requestOrderReturn(formData: FormData) {
       });
     });
   } catch (error) {
-    redirect(`${back}?error=${encodeURIComponent((error as Error).message)}`);
+    redirect(`${back}?error=${encodeURIComponent(safeErrorMessage(error, "Could not request a return."))}`);
   }
 
   revalidatePath("/dashboard/returns");

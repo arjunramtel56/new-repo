@@ -8,6 +8,7 @@ import { nepaliFiscalYear } from "@/lib/datetime";
 import { nextDocNumber } from "@/lib/numbering";
 import { requireBusiness } from "@/lib/tenant";
 import { assertBilling } from "@/lib/rbac";
+import { safeErrorMessage } from "@/lib/errors";
 
 function text(formData: FormData, key: string) {
   return String(formData.get(key) ?? "").trim();
@@ -127,7 +128,7 @@ export async function createCreditNote(formData: FormData) {
     });
   } catch (error) {
     redirect(
-      `/dashboard/invoices/${invoiceId}?error=${encodeURIComponent((error as Error).message)}`,
+      `/dashboard/invoices/${invoiceId}?error=${encodeURIComponent(safeErrorMessage(error, "Could not create the credit note."))}`,
     );
   }
 

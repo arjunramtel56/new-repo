@@ -6,6 +6,7 @@ import { prisma } from "@/lib/db";
 import { nprToPaisa } from "@/lib/money";
 import { nepaliFiscalYear } from "@/lib/datetime";
 import { requireBusiness } from "@/lib/tenant";
+import { safeErrorMessage } from "@/lib/errors";
 
 function text(formData: FormData, key: string) {
   return String(formData.get(key) ?? "").trim();
@@ -122,7 +123,7 @@ export async function createPurchase(formData: FormData) {
       });
     });
   } catch (error) {
-    go("/dashboard/purchases", (error as Error).message);
+    go("/dashboard/purchases", safeErrorMessage(error, "Could not save the purchase."));
   }
 
   revalidatePath("/dashboard/purchases");

@@ -2,8 +2,8 @@ import Link from "next/link";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Terms of service — Reactify Billing System",
-  description: "The rules for using Reactify Billing System.",
+  title: "Terms of service — Digital Billing System",
+  description: "The rules for using Digital Billing System.",
 };
 
 const SECTIONS = [
@@ -73,7 +73,7 @@ export default function TermsPage() {
         </h1>
         <p className="text-sm text-slate-500">Last updated: 12 December 2026</p>
         <p className="text-slate-600">
-          These terms apply to Reactify Billing System, operated in Kathmandu,
+          These terms apply to Digital Billing System, operated in Kathmandu,
           Nepal. Read them before you create an account.
         </p>
       </div>

@@ -6,6 +6,7 @@ import { prisma } from "@/lib/db";
 import { nprToPaisa } from "@/lib/money";
 import { requireBusiness } from "@/lib/tenant";
 import { assertWithinLimit } from "@/lib/rbac";
+import { safeErrorMessage } from "@/lib/errors";
 
 function text(formData: FormData, key: string) {
   return String(formData.get(key) ?? "").trim();
@@ -41,7 +42,7 @@ export async function createProduct(formData: FormData) {
   try {
     assertWithinLimit(organization.plan, "maxProducts", count, "products");
   } catch (error) {
-    go("/dashboard/products", (error as Error).message);
+    go("/dashboard/products", safeErrorMessage(error, "Could not save the product."));
   }
 
   const exists = await prisma.product.findUnique({

@@ -6,6 +6,7 @@ import * as XLSX from "xlsx";
 import { prisma } from "@/lib/db";
 import { requireBusiness } from "@/lib/tenant";
 import { assertWithinLimit } from "@/lib/rbac";
+import { safeErrorMessage } from "@/lib/errors";
 import {
   customerColumnError,
   parseCustomerRows,
@@ -220,7 +221,7 @@ export async function importProducts(formData: FormData) {
   try {
     result = await runProductImport(organization, formData);
   } catch (error) {
-    back((error as Error).message || "Could not import products.");
+    back(safeErrorMessage(error, "Could not import products."));
   }
   redirect(`/dashboard/import?type=products&imported=${result.imported}&skipped=${result.skipped}`);
 }
@@ -231,7 +232,7 @@ export async function importCustomers(formData: FormData) {
   try {
     result = await runCustomerImport(organization, formData);
   } catch (error) {
-    back((error as Error).message || "Could not import customers.");
+    back(safeErrorMessage(error, "Could not import customers."));
   }
   redirect(`/dashboard/import?type=customers&imported=${result.imported}&skipped=${result.skipped}`);
 }

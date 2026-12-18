@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { LoginForm } from "@/components/auth/login-form";
 
 export const metadata: Metadata = {
-  title: "Log in — Reactify Billing System",
+  title: "Log in — Digital Billing System",
   description: "Log in to your billing, POS and storefront workspace.",
 };
 

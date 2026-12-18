@@ -12,6 +12,7 @@ import { requireBusiness } from "@/lib/tenant";
 import { assertBilling, assertWithinLimit } from "@/lib/rbac";
 import { addCustomerLedgerEntry } from "@/lib/ledger";
 import { assertOwnProductIds } from "@/lib/tenant-records";
+import { safeErrorMessage } from "@/lib/errors";
 
 type LineInput = {
   productId?: string | null;
@@ -102,7 +103,7 @@ export async function createInvoice(formData: FormData) {
       "invoices this month",
     );
   } catch (error) {
-    go("/dashboard/invoices/new", (error as Error).message);
+    go("/dashboard/invoices/new", safeErrorMessage(error, "Could not create the invoice."));
   }
 
   const parsedLines = parseLines(String(formData.get("items") ?? "[]"));
@@ -205,7 +206,7 @@ export async function createInvoice(formData: FormData) {
       return invoice.id;
     });
   } catch (error) {
-    go("/dashboard/invoices/new", (error as Error).message);
+    go("/dashboard/invoices/new", safeErrorMessage(error, "Could not create the invoice."));
   }
 
   revalidatePath("/dashboard/invoices");
@@ -298,7 +299,7 @@ export async function updateDraftInvoice(formData: FormData) {
       });
     });
   } catch (error) {
-    go(`/dashboard/invoices/${id}/edit`, (error as Error).message);
+    go(`/dashboard/invoices/${id}/edit`, safeErrorMessage(error, "Could not update the invoice."));
   }
 
   revalidatePath(`/dashboard/invoices/${id}`);
@@ -357,7 +358,7 @@ export async function issueInvoice(formData: FormData) {
       }
     });
   } catch (error) {
-    go(`/dashboard/invoices/${id}`, (error as Error).message);
+    go(`/dashboard/invoices/${id}`, safeErrorMessage(error, "Could not update the invoice."));
   }
 
   revalidatePath("/dashboard/invoices");
@@ -489,7 +490,7 @@ export async function cancelInvoice(formData: FormData) {
       });
     });
   } catch (error) {
-    go(back, (error as Error).message);
+    go(back, safeErrorMessage(error, "Could not update the invoice."));
   }
 
   revalidatePath("/dashboard/invoices");

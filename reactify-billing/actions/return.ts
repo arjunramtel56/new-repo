@@ -6,6 +6,7 @@ import { prisma } from "@/lib/db";
 import { nprToPaisa } from "@/lib/money";
 import { nepaliFiscalYear } from "@/lib/datetime";
 import { requireBusiness } from "@/lib/tenant";
+import { safeErrorMessage } from "@/lib/errors";
 
 function text(formData: FormData, key: string) {
   return String(formData.get(key) ?? "").trim();
@@ -109,7 +110,7 @@ export async function createReturn(formData: FormData) {
       });
     });
   } catch (error) {
-    go((error as Error).message);
+    go(safeErrorMessage(error, "Could not save the return."));
   }
 
   revalidatePath("/dashboard/returns");
@@ -182,7 +183,7 @@ export async function setReturnStatus(formData: FormData) {
       });
     });
   } catch (error) {
-    go((error as Error).message);
+    go(safeErrorMessage(error, "Could not save the return."));
   }
 
   revalidatePath("/dashboard/returns");

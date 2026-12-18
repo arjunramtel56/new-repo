@@ -17,6 +17,7 @@ import { assertBilling, assertWithinLimit } from "@/lib/rbac";
 import { toBs } from "@/lib/nepal/bs-date";
 import { addCustomerLedgerEntry } from "@/lib/ledger";
 import { assertOwnProductIds } from "@/lib/tenant-records";
+import { safeErrorMessage } from "@/lib/errors";
 
 export type PosLine = {
   productId: string | null;
@@ -269,7 +270,7 @@ async function savePosSale(input: {
 }
 
 function posError(error: unknown): never {
-  const message = (error as Error).message || "Could not save the sale.";
+  const message = safeErrorMessage(error, "Could not save the sale.");
   redirect(`/dashboard/pos?error=${encodeURIComponent(message)}`);
 }
 
@@ -302,6 +303,6 @@ export async function syncQueuedSale(payload: string) {
     const id = await savePosSale(sale);
     return { ok: true as const, invoiceId: id };
   } catch (error) {
-    return { ok: false as const, message: (error as Error).message };
+    return { ok: false as const, message: safeErrorMessage(error, "Could not save the sale.") };
   }
 }

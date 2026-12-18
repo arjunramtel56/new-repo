@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Pricing — Reactify Billing System",
+  title: "Pricing — Digital Billing System",
   description:
     "Free, Pro and Business plans in NPR. Billing, online store, own domain and SMS.",
 };

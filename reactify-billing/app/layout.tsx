@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Reactify Billing System",
+  title: "Digital Billing System",
   description:
     "Billing and e-commerce for Nepali businesses. Invoices, VAT, stock and online orders in one place.",
 };

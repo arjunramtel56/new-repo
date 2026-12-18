@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireOwner, requireUser } from "@/lib/tenant";
 import { assertWithinLimit } from "@/lib/rbac";
+import { safeErrorMessage } from "@/lib/errors";
 
 function text(formData: FormData, key: string) {
   return String(formData.get(key) ?? "").trim();
@@ -27,7 +28,7 @@ export async function inviteMember(formData: FormData) {
     assertWithinLimit(organization.plan, "maxStaff", staffCount, "staff");
   } catch (error) {
     redirect(
-      `/dashboard/settings/team?error=${encodeURIComponent((error as Error).message)}`,
+      `/dashboard/settings/team?error=${encodeURIComponent(safeErrorMessage(error, "Could not invite this member."))}`,
     );
   }
 
@@ -117,7 +118,7 @@ export async function acceptInvitation(invitationId: string) {
     try {
       assertWithinLimit(invitation.organization.plan, "maxStaff", staffCount, "staff");
     } catch (error) {
-      return { error: (error as Error).message } as const;
+      return { error: safeErrorMessage(error, "Could not accept the invitation.") } as const;
     }
   }
 
