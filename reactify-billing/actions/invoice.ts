@@ -12,7 +12,7 @@ import { requireBusiness } from "@/lib/tenant";
 import { assertBilling, assertWithinLimit } from "@/lib/rbac";
 import { addCustomerLedgerEntry } from "@/lib/ledger";
 import { assertOwnProductIds } from "@/lib/tenant-records";
-import { safeErrorMessage } from "@/lib/errors";
+import { safeErrorMessage, UserError } from "@/lib/errors";
 
 type LineInput = {
   productId?: string | null;
@@ -71,11 +71,11 @@ async function stockForProducts(
       where: { id: line.productId, businessId },
       select: { id: true, stockQty: true, name: true, trackStock: true },
     });
-    if (!product) throw new Error("A product in this invoice was not found.");
+    if (!product) throw new UserError("A product in this invoice was not found.");
     if (!product.trackStock) continue;
     const next = Number(product.stockQty) + direction * line.quantity;
     if (next < 0) {
-      throw new Error(`Not enough stock for ${product.name}.`);
+      throw new UserError(`Not enough stock for ${product.name}.`);
     }
     await tx.product.update({
       where: { id: product.id },
@@ -256,7 +256,7 @@ export async function updateDraftInvoice(formData: FormData) {
           where: { id: rawCustomerId, businessId: organization.id },
           select: { id: true },
         });
-        if (!customer) throw new Error("Customer not found.");
+        if (!customer) throw new UserError("Customer not found.");
         customerId = customer.id;
       }
 
@@ -316,8 +316,8 @@ export async function issueInvoice(formData: FormData) {
         where: { id, businessId: organization.id },
         include: { items: true },
       });
-      if (!invoice) throw new Error("Invoice not found.");
-      if (invoice.status !== "DRAFT") throw new Error("This invoice is already issued.");
+      if (!invoice) throw new UserError("Invoice not found.");
+      if (invoice.status !== "DRAFT") throw new UserError("This invoice is already issued.");
 
       const lines: LineInput[] = invoice.items.map((item) => ({
         productId: item.productId,
@@ -389,12 +389,12 @@ export async function cancelInvoice(formData: FormData) {
           returns: { select: { id: true } },
         },
       });
-      if (!invoice) throw new Error("Invoice not found.");
+      if (!invoice) throw new UserError("Invoice not found.");
       if (invoice.status === "DRAFT") {
-        throw new Error("Draft bills can be deleted instead of cancelled.");
+        throw new UserError("Draft bills can be deleted instead of cancelled.");
       }
       if (invoice.status === "CANCELLED") {
-        throw new Error("This invoice is already cancelled.");
+        throw new UserError("This invoice is already cancelled.");
       }
       // A part credit note or an open return leaves the status unchanged, so
       // check the linked rows too, not only the status.
@@ -404,7 +404,7 @@ export async function cancelInvoice(formData: FormData) {
         invoice.creditNotes.length > 0 ||
         invoice.returns.length > 0;
       if (hasRelated) {
-        throw new Error(
+        throw new UserError(
           "This invoice has a payment, return or credit note. Use a credit note instead.",
         );
       }

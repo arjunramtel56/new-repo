@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { nprToPaisa } from "@/lib/money";
 import { requireOwner, requireSuperAdmin } from "@/lib/tenant";
-import { safeErrorMessage } from "@/lib/errors";
+import { safeErrorMessage, UserError } from "@/lib/errors";
 
 function text(formData: FormData, key: string) {
   return String(formData.get(key) ?? "").trim();
@@ -111,10 +111,10 @@ export async function assignPlan(formData: FormData) {
     if (
       organization.businessType === "ECOMMERCE" && !plan.allowEcommerce
     ) {
-      throw new Error("This plan does not include e-commerce.");
+      throw new UserError("This plan does not include e-commerce.");
     }
     if (organization.businessType === "BILLING" && !plan.allowBilling) {
-      throw new Error("This plan does not include billing.");
+      throw new UserError("This plan does not include billing.");
     }
 
     await prisma.organization.update({

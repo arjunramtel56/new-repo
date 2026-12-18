@@ -21,14 +21,7 @@ export default async function CartPage({
 
   const zones = await prisma.deliveryZone.findMany({
     where: { businessId: organization.id, isActive: true },
-    orderBy: { name: "asc" },
-    select: {
-      id: true,
-      name: true,
-      districts: true,
-      chargePaisa: true,
-      freeAbovePaisa: true,
-    },
+    select: { districts: true, chargePaisa: true, freeAbovePaisa: true },
   });
 
   return (

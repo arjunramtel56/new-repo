@@ -8,7 +8,7 @@ import { nepaliFiscalYear } from "@/lib/datetime";
 import { nextDocNumber } from "@/lib/numbering";
 import { requireBusiness } from "@/lib/tenant";
 import { assertBilling } from "@/lib/rbac";
-import { safeErrorMessage } from "@/lib/errors";
+import { safeErrorMessage, UserError } from "@/lib/errors";
 
 function text(formData: FormData, key: string) {
   return String(formData.get(key) ?? "").trim();
@@ -30,29 +30,29 @@ export async function createCreditNote(formData: FormData) {
         where: { id: invoiceId, businessId: organization.id },
         include: { items: true, creditNotes: true },
       });
-      if (!invoice) throw new Error("Invoice not found.");
-      if (invoice.status === "DRAFT") throw new Error("Issue the invoice first.");
-      if (invoice.status === "CANCELLED") throw new Error("This invoice is cancelled.");
+      if (!invoice) throw new UserError("Invoice not found.");
+      if (invoice.status === "DRAFT") throw new UserError("Issue the invoice first.");
+      if (invoice.status === "CANCELLED") throw new UserError("This invoice is cancelled.");
 
       const credited = invoice.creditNotes.reduce((sum, note) => sum + note.amountPaisa, 0);
       const amountPaisa = wholeInvoice
         ? Math.max(0, invoice.totalPaisa - credited)
         : nprToPaisa(rawAmount);
 
-      if (amountPaisa <= 0) throw new Error("Enter a credit amount.");
+      if (amountPaisa <= 0) throw new UserError("Enter a credit amount.");
       if (amountPaisa > invoice.totalPaisa - credited) {
-        throw new Error("Credit is more than the invoice balance.");
+        throw new UserError("Credit is more than the invoice balance.");
       }
-      if (!reason) throw new Error("Write a reason for the credit note.");
+      if (!reason) throw new UserError("Write a reason for the credit note.");
       // All goods go back only when the whole invoice is credited. A part credit
       // is money only, so each line is not put back in stock.
       if (restock && !wholeInvoice) {
-        throw new Error(
+        throw new UserError(
           "Restock needs a full credit note. Use a return for part goods.",
         );
       }
       if (restock && invoice.creditNotes.some((note) => note.restocked)) {
-        throw new Error("The items of this invoice are already back in stock.");
+        throw new UserError("The items of this invoice are already back in stock.");
       }
 
       const number = await nextDocNumber(

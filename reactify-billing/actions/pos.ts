@@ -17,7 +17,7 @@ import { assertBilling, assertWithinLimit } from "@/lib/rbac";
 import { toBs } from "@/lib/nepal/bs-date";
 import { addCustomerLedgerEntry } from "@/lib/ledger";
 import { assertOwnProductIds } from "@/lib/tenant-records";
-import { safeErrorMessage } from "@/lib/errors";
+import { safeErrorMessage, UserError } from "@/lib/errors";
 
 export type PosLine = {
   productId: string | null;
@@ -91,7 +91,7 @@ async function savePosSale(input: {
 
   const vatRateBp = organization.vatRegistered ? VAT_RATE_BP : 0;
   const lines = cleanLines(input.items, organization.vatRegistered, vatRateBp);
-  if (lines.length === 0) throw new Error("Add at least one item.");
+  if (lines.length === 0) throw new UserError("Add at least one item.");
 
   const payments = cleanPayments(input.payments);
   const totals = calcTotals({
@@ -110,7 +110,7 @@ async function savePosSale(input: {
   }
 
   if (payments.length === 0 && !customerId) {
-    throw new Error("Choose a customer for a credit sale.");
+    throw new UserError("Choose a customer for a credit sale.");
   }
 
   // 10% off the VAT when the whole bill is paid by a digital method.
@@ -185,7 +185,7 @@ async function savePosSale(input: {
           select: { name: true, trackStock: true },
         });
         if (product?.trackStock) {
-          throw new Error(`Not enough stock for ${product.name}.`);
+          throw new UserError(`Not enough stock for ${product.name}.`);
         }
       }
       await tx.stockMovement.create({

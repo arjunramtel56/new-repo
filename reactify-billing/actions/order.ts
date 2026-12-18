@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireBusiness } from "@/lib/tenant";
 import { assertEcommerce } from "@/lib/rbac";
-import { safeErrorMessage } from "@/lib/errors";
+import { safeErrorMessage, UserError } from "@/lib/errors";
 
 const statuses = [
   "PENDING",
@@ -28,7 +28,7 @@ export async function updateOrderStatus(formData: FormData) {
   try {
     assertEcommerce(organization.plan);
     if (!statuses.includes(status as (typeof statuses)[number])) {
-      throw new Error("Unknown order status.");
+      throw new UserError("Unknown order status.");
     }
 
     await prisma.$transaction(async (tx) => {
@@ -36,7 +36,7 @@ export async function updateOrderStatus(formData: FormData) {
         where: { id, businessId: organization.id },
         include: { items: true, payments: true },
       });
-      if (!order) throw new Error("Order not found.");
+      if (!order) throw new UserError("Order not found.");
 
       if (status === "CANCELLED" && order.status !== "CANCELLED") {
         for (const item of order.items) {
@@ -87,12 +87,12 @@ export async function markCodPaid(formData: FormData) {
         where: { id: orderId, businessId: organization.id },
         include: { payments: true },
       });
-      if (!order) throw new Error("Order not found.");
+      if (!order) throw new UserError("Order not found.");
       if (order.status === "CANCELLED") {
-        throw new Error("A cancelled order cannot be marked as paid.");
+        throw new UserError("A cancelled order cannot be marked as paid.");
       }
       if (order.paymentMethod !== "COD") {
-        throw new Error("Only a cash-on-delivery order can be marked as paid here.");
+        throw new UserError("Only a cash-on-delivery order can be marked as paid here.");
       }
 
       const pending = order.payments.find((payment) => payment.status !== "PAID");

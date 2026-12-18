@@ -6,7 +6,7 @@ import { prisma } from "@/lib/db";
 import { nprToPaisa } from "@/lib/money";
 import { nepaliFiscalYear } from "@/lib/datetime";
 import { requireBusiness } from "@/lib/tenant";
-import { safeErrorMessage } from "@/lib/errors";
+import { safeErrorMessage, UserError } from "@/lib/errors";
 
 function text(formData: FormData, key: string) {
   return String(formData.get(key) ?? "").trim();
@@ -49,14 +49,14 @@ export async function createReturn(formData: FormData) {
           where: { id: orderId, businessId: organization.id },
           select: { id: true },
         });
-        if (!order) throw new Error("Order not found in this business.");
+        if (!order) throw new UserError("Order not found in this business.");
       }
       if (invoiceId) {
         const invoice = await tx.invoice.findFirst({
           where: { id: invoiceId, businessId: organization.id },
           select: { id: true },
         });
-        if (!invoice) throw new Error("Invoice not found in this business.");
+        if (!invoice) throw new UserError("Invoice not found in this business.");
       }
 
       const count = await tx.returnRequest.count({
@@ -133,7 +133,7 @@ export async function setReturnStatus(formData: FormData) {
         where: { id, businessId: organization.id },
         include: { items: true },
       });
-      if (!request) throw new Error("Return not found.");
+      if (!request) throw new UserError("Return not found.");
 
       const restocking = status === "RECEIVED" && !request.restocked;
 

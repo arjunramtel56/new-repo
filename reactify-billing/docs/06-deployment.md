@@ -80,8 +80,11 @@ them before the first build, and rebuild after a change.
    copies files with `--chown=app:app`, and uses `${PORT:-3000}` in the health
    check. A failed `prisma migrate deploy` now exits with code 1 and logs the
    error, so the host shows a failed deploy instead of a half-working app.
-8. **Windows start script.** `npm start` is now `next start`. Next.js reads
-   `PORT` itself, so the Unix `${PORT:-3000}` syntax is gone.
+8. **Windows start script.** `npm start` is now `next start`, with no shell
+   variables. Next.js reads `PORT` itself. On Windows Command Prompt use
+   `set PORT=3100 && npm start`; on PowerShell use `$env:PORT=3100; npm start`.
+   On Linux and macOS, `PORT=3100 npm start` still works. The Docker start
+   command still uses `next start`.
 9. **Database client.** `lib/db.ts` reuses one Prisma client in production too,
    which avoids extra connection pools on Vercel.
 10. **Error screens and readiness.** `app/error.tsx` and `app/loading.tsx` give
@@ -167,11 +170,33 @@ docker build \
 
 ## Local production test (what was run)
 
+Linux or macOS:
+
 ```
 npm ci
 npx prisma generate
 DATABASE_URL="postgresql://nouser:nopass@127.0.0.1:1/nodb?schema=public" npm run build
 PORT=3100 npm run start
+```
+
+Windows Command Prompt:
+
+```bat
+npm ci
+npx prisma generate
+set DATABASE_URL=postgresql://nouser:nopass@127.0.0.1:1/nodb?schema=public
+npm run build
+set PORT=3100 && npm start
+```
+
+Windows PowerShell:
+
+```powershell
+npm ci
+npx prisma generate
+$env:DATABASE_URL="postgresql://nouser:nopass@127.0.0.1:1/nodb?schema=public"
+npm run build
+$env:PORT=3100; npm start
 ```
 
 - Build passed with no database reachable.

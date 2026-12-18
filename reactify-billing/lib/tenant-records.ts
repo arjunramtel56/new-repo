@@ -1,4 +1,5 @@
 import type { Prisma } from "@/lib/generated/prisma/client";
+import { UserError } from "@/lib/errors";
 
 /**
  * Check that every product id belongs to this business.
@@ -18,5 +19,5 @@ export async function assertOwnProductIds(
     where: { businessId, id: { in: ids } },
     select: { id: true },
   });
-  if (owned.length !== ids.length) throw new Error(message);
+  if (owned.length !== ids.length) throw new UserError(message);
 }

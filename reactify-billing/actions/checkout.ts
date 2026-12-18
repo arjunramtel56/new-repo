@@ -2,15 +2,22 @@
 
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
-import { calcTotals, digitalVatDiscount, VAT_RATE_BP } from "@/lib/vat";
+import { digitalVatDiscount, isDigitalPaymentMethod, VAT_RATE_BP } from "@/lib/vat";
 import { nepaliFiscalYear } from "@/lib/datetime";
 import { nextDocNumber } from "@/lib/numbering";
 import { assertWithinLimit } from "@/lib/rbac";
 import { clientIp, rateLimit, waitText } from "@/lib/rate-limit";
 import { deliveryChargeForDistrict } from "@/lib/delivery";
-import { safeErrorMessage } from "@/lib/errors";
+import { safeErrorMessage, UserError } from "@/lib/errors";
+
+const PAYMENT_METHODS = ["COD", "ESEWA", "KHALTI", "FONEPAY"] as const;
+type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
 type CartLine = { productId: string; quantity: number };
+
+function isPaymentMethod(value: string): value is PaymentMethod {
+  return (PAYMENT_METHODS as readonly string[]).includes(value);
+}
 
 function text(formData: FormData, key: string) {
   return String(formData.get(key) ?? "").trim();
@@ -32,7 +39,7 @@ function parseCart(value: string): CartLine[] {
 
 export async function placeOrder(formData: FormData) {
   const slug = text(formData, "slug");
-  const method = text(formData, "method");
+  const methodValue = text(formData, "method");
   const name = text(formData, "name");
   const phone = text(formData, "phone");
   const address = text(formData, "address");
@@ -44,15 +51,16 @@ export async function placeOrder(formData: FormData) {
   const back = `/store/${slug}/cart`;
 
   // Stop order spam from one network or one phone number.
-  const checks = await Promise.all([
+  const limits = [
     rateLimit(`order:ip:${await clientIp()}`, 10, 10 * 60 * 1000),
-    phone ? rateLimit(`order:phone:${phone}`, 5, 10 * 60 * 1000) : Promise.resolve({ ok: true as const }),
-  ]);
-  const blocked = checks.find((check) => !check.ok);
-  if (blocked && !blocked.ok) {
-    redirect(
-      `${back}?error=${encodeURIComponent(`Too many orders. ${waitText(blocked.retryAfterSeconds)}`)}`,
-    );
+    ...(phone ? [rateLimit(`order:phone:${phone}`, 5, 10 * 60 * 1000)] : []),
+  ];
+  for (const check of await Promise.all(limits)) {
+    if (!check.ok) {
+      redirect(
+        `${back}?error=${encodeURIComponent(`Too many orders. ${waitText(check.retryAfterSeconds)}`)}`,
+      );
+    }
   }
 
   const organization = await prisma.organization.findUnique({
@@ -66,14 +74,16 @@ export async function placeOrder(formData: FormData) {
     redirect(`/store/${slug}?error=This%20store%20is%20not%20open%20for%20orders.`);
   }
 
-  const allowed =
-    (method === "COD" && organization.storefront?.codEnabled) ||
-    (method === "ESEWA" && organization.storefront?.esewaEnabled) ||
-    (method === "KHALTI" && organization.storefront?.khaltiEnabled && Boolean(email)) ||
-    (method === "FONEPAY" && organization.storefront?.fonepayEnabled);
-  if (!allowed) {
+  const enabledMethods: Record<PaymentMethod, boolean> = {
+    COD: Boolean(organization.storefront?.codEnabled),
+    ESEWA: Boolean(organization.storefront?.esewaEnabled),
+    KHALTI: Boolean(organization.storefront?.khaltiEnabled && email),
+    FONEPAY: Boolean(organization.storefront?.fonepayEnabled),
+  };
+  if (!isPaymentMethod(methodValue) || !enabledMethods[methodValue]) {
     redirect(`${back}?error=Choose%20an%20available%20payment%20method.`);
   }
+  const method = methodValue;
   if (!name || !phone || !address || cart.length === 0) {
     redirect(`${back}?error=Fill%20name%2C%20phone%2C%20address%20and%20add%20items.`);
   }
@@ -89,9 +99,6 @@ export async function placeOrder(formData: FormData) {
   const lines = cart.map((line) => {
     const product = products.find((item) => item.id === line.productId);
     if (!product) redirect(`${back}?error=An%20item%20is%20no%20longer%20available.`);
-    if (product.trackStock && Number(product.stockQty) < line.quantity) {
-      redirect(`${back}?error=${encodeURIComponent(`Not enough stock for ${product.name}.`)}`);
-    }
     return {
       product,
       quantity: line.quantity,
@@ -101,38 +108,24 @@ export async function placeOrder(formData: FormData) {
 
   const vatRateBp = organization.vatRegistered ? VAT_RATE_BP : 0;
   // Store prices include VAT. VAT is shown for information only.
-  const totals = calcTotals({
-    lines: lines.map((line) => ({
-      quantity: line.quantity,
-      unitPricePaisa: line.unitPricePaisa,
-      discountPaisa: 0,
-    })),
-    invoiceDiscountPaisa: 0,
-    vatRateBp: 0,
-  });
-  const subtotalPaisa = totals.subtotalPaisa;
+  const subtotalPaisa = lines.reduce(
+    (sum, line) => sum + line.unitPricePaisa * line.quantity,
+    0,
+  );
 
   // Delivery charge comes from the active zone for the chosen district.
   // With no zones, the flat storefront charge and free-delivery limit apply.
   const zones = await prisma.deliveryZone.findMany({
     where: { businessId: organization.id, isActive: true },
-    orderBy: { name: "asc" },
-    select: {
-      id: true,
-      name: true,
-      districts: true,
-      chargePaisa: true,
-      freeAbovePaisa: true,
-    },
+    select: { districts: true, chargePaisa: true, freeAbovePaisa: true },
   });
-  const shippingPaisaRaw = deliveryChargeForDistrict(zones, district, subtotalPaisa, {
+  const shippingPaisa = deliveryChargeForDistrict(zones, district, subtotalPaisa, {
     chargePaisa: organization.storefront?.deliveryChargePaisa ?? 0,
     freeAbovePaisa: organization.storefront?.freeDeliveryAbovePaisa ?? null,
   });
-  if (zones.length > 0 && shippingPaisaRaw === null) {
+  if (shippingPaisa === null) {
     redirect(`${back}?error=${encodeURIComponent("Choose a delivery district we serve.")}`);
   }
-  const shippingPaisa = shippingPaisaRaw ?? 0;
 
   const couponCode = text(formData, "coupon").toUpperCase();
 
@@ -149,17 +142,17 @@ export async function placeOrder(formData: FormData) {
         const coupon = await tx.coupon.findFirst({
           where: { businessId: organization.id, code: couponCode, isActive: true },
         });
-        if (!coupon) throw new Error("This coupon code is not valid.");
+        if (!coupon) throw new UserError("This coupon code is not valid.");
         const now = new Date();
         if (coupon.startsAt && coupon.startsAt > now) {
-          throw new Error("This coupon is not active yet.");
+          throw new UserError("This coupon is not active yet.");
         }
-        if (coupon.endsAt && coupon.endsAt < now) throw new Error("This coupon has expired.");
+        if (coupon.endsAt && coupon.endsAt < now) throw new UserError("This coupon has expired.");
         if (coupon.maxUses !== null && coupon.usedCount >= coupon.maxUses) {
-          throw new Error("This coupon is used up.");
+          throw new UserError("This coupon is used up.");
         }
         if (subtotalPaisa < coupon.minOrderPaisa) {
-          throw new Error(
+          throw new UserError(
             `This coupon needs an order of at least ${(coupon.minOrderPaisa / 100).toFixed(2)} NPR.`,
           );
         }
@@ -180,7 +173,7 @@ export async function placeOrder(formData: FormData) {
         ? Math.round((amountAfterDiscount * vatRateBp) / (10000 + vatRateBp))
         : 0;
       // Digital wallet payments get 10% off the VAT part. Delivery is not discounted.
-      const vatDiscountPaisa = ["ESEWA", "KHALTI", "FONEPAY"].includes(method)
+      const vatDiscountPaisa = isDigitalPaymentMethod(method)
         ? digitalVatDiscount(vatIncludedPaisa)
         : 0;
       const grandTotalPaisa = amountAfterDiscount + shippingPaisa - vatDiscountPaisa;
@@ -215,7 +208,7 @@ export async function placeOrder(formData: FormData) {
           customerId: customer.id,
           number,
           status: "PENDING",
-          paymentMethod: method as "COD" | "ESEWA" | "KHALTI" | "FONEPAY",
+          paymentMethod: method,
           couponId,
           subtotalPaisa,
           discountPaisa,
@@ -239,7 +232,7 @@ export async function placeOrder(formData: FormData) {
           payments: {
             create: {
               businessId: organization.id,
-              method: method as "COD" | "ESEWA" | "KHALTI" | "FONEPAY",
+              method,
               status: "PENDING",
               amountPaisa: grandTotalPaisa,
             },
@@ -261,7 +254,7 @@ export async function placeOrder(formData: FormData) {
           data: { stockQty: { decrement: line.quantity } },
         });
         if (updated.count === 0) {
-          throw new Error(`Not enough stock for ${line.product.name}.`);
+          throw new UserError(`Not enough stock for ${line.product.name}.`);
         }
         await tx.stockMovement.create({
           data: {

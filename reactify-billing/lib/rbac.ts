@@ -1,3 +1,5 @@
+import { UserError } from "@/lib/errors";
+
 // Server-side plan limit checks. The UI hides buttons, this is the real gate.
 // A limit of -1 means unlimited.
 
@@ -12,7 +14,7 @@ type PlanLimits = {
   allowEcommerce: boolean;
 };
 
-export class PlanLimitError extends Error {
+export class PlanLimitError extends UserError {
   constructor(message: string) {
     super(message);
     this.name = "PlanLimitError";

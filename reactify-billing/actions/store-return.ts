@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { nepaliFiscalYear } from "@/lib/datetime";
 import { clientIp, rateLimit, waitText } from "@/lib/rate-limit";
-import { safeErrorMessage } from "@/lib/errors";
+import { safeErrorMessage, UserError } from "@/lib/errors";
 
 function text(formData: FormData, key: string) {
   return String(formData.get(key) ?? "").trim();
@@ -37,19 +37,19 @@ export async function requestOrderReturn(formData: FormData) {
         where: { id: orderId, businessId: organization.id },
         include: { items: true },
       });
-      if (!order) throw new Error("Order not found.");
+      if (!order) throw new UserError("Order not found.");
       if (order.shipPhone.trim() !== phone) {
-        throw new Error("The phone number does not match this order.");
+        throw new UserError("The phone number does not match this order.");
       }
       if (!["SHIPPED", "COMPLETED"].includes(order.status)) {
-        throw new Error("You can ask for a return after the order is shipped.");
+        throw new UserError("You can ask for a return after the order is shipped.");
       }
 
       const open = await tx.returnRequest.findFirst({
         where: { orderId: order.id, businessId: organization.id },
         select: { id: true },
       });
-      if (open) throw new Error("A return is already open for this order.");
+      if (open) throw new UserError("A return is already open for this order.");
 
       const count = await tx.returnRequest.count({
         where: {

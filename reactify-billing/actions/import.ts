@@ -6,7 +6,7 @@ import * as XLSX from "xlsx";
 import { prisma } from "@/lib/db";
 import { requireBusiness } from "@/lib/tenant";
 import { assertWithinLimit } from "@/lib/rbac";
-import { safeErrorMessage } from "@/lib/errors";
+import { safeErrorMessage, UserError } from "@/lib/errors";
 import {
   customerColumnError,
   parseCustomerRows,
@@ -29,24 +29,24 @@ function errorSummary(errors: string[]) {
 
 async function readSheet(formData: FormData) {
   const value = formData.get("file");
-  if (!value || typeof value === "string") throw new Error("Choose an Excel file first.");
+  if (!value || typeof value === "string") throw new UserError("Choose an Excel file first.");
   const file = value as File;
-  if (file.size === 0) throw new Error("Choose an Excel file first.");
-  if (file.size > MAX_BYTES) throw new Error("The file is too large. Keep it under 5 MB.");
+  if (file.size === 0) throw new UserError("Choose an Excel file first.");
+  if (file.size > MAX_BYTES) throw new UserError("The file is too large. Keep it under 5 MB.");
 
   let rows: Record<string, unknown>[];
   try {
     const buffer = Buffer.from(await file.arrayBuffer());
     const book = XLSX.read(buffer, { type: "buffer" });
     const sheet = book.Sheets[book.SheetNames[0]];
-    if (!sheet) throw new Error("empty");
+    if (!sheet) throw new UserError("empty");
     rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: "" });
   } catch {
-    throw new Error("Could not read the file. Use an .xlsx, .xls or .csv file.");
+    throw new UserError("Could not read the file. Use an .xlsx, .xls or .csv file.");
   }
-  if (rows.length === 0) throw new Error("The first sheet has no data rows.");
+  if (rows.length === 0) throw new UserError("The first sheet has no data rows.");
   if (rows.length > MAX_ROWS) {
-    throw new Error(`The sheet has too many rows. Keep it under ${MAX_ROWS}.`);
+    throw new UserError(`The sheet has too many rows. Keep it under ${MAX_ROWS}.`);
   }
   return rows;
 }
@@ -71,7 +71,7 @@ async function runProductImport(
 ) {
   const rawRows = await readSheet(formData);
   if (!hasColumn(rawRows, ["name", "product", "productname", "item", "itemname"])) {
-    throw new Error(productColumnError());
+    throw new UserError(productColumnError());
   }
 
   const [existingProducts, existingCategories] = await Promise.all([
@@ -87,7 +87,7 @@ async function runProductImport(
 
   const existingSkus = new Set(existingProducts.map((product) => product.sku));
   const parsed = parseProductRows(rawRows, existingSkus);
-  if (parsed.errors.length > 0) throw new Error(errorSummary(parsed.errors));
+  if (parsed.errors.length > 0) throw new UserError(errorSummary(parsed.errors));
   if (parsed.rows.length === 0) {
     return { imported: 0, skipped: parsed.skipped };
   }
@@ -173,7 +173,7 @@ async function runCustomerImport(
 ) {
   const rawRows = await readSheet(formData);
   if (!hasColumn(rawRows, ["name", "customer", "customername"])) {
-    throw new Error(customerColumnError());
+    throw new UserError(customerColumnError());
   }
 
   const existingCustomers = await prisma.customer.findMany({
@@ -188,7 +188,7 @@ async function runCustomerImport(
   );
 
   const parsed = parseCustomerRows(rawRows, existingPhones, existingNames);
-  if (parsed.errors.length > 0) throw new Error(errorSummary(parsed.errors));
+  if (parsed.errors.length > 0) throw new UserError(errorSummary(parsed.errors));
   if (parsed.rows.length === 0) {
     return { imported: 0, skipped: parsed.skipped };
   }

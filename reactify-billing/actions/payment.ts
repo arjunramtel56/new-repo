@@ -7,7 +7,7 @@ import { nprToPaisa } from "@/lib/money";
 import { requireBusiness } from "@/lib/tenant";
 import { assertBilling } from "@/lib/rbac";
 import { addCustomerLedgerEntry } from "@/lib/ledger";
-import { safeErrorMessage } from "@/lib/errors";
+import { safeErrorMessage, UserError } from "@/lib/errors";
 
 const methods = ["CASH", "ESEWA", "KHALTI", "FONEPAY", "BANK", "CARD"] as const;
 
@@ -42,18 +42,18 @@ export async function recordPayment(formData: FormData) {
           status: true,
         },
       });
-      if (!invoice) throw new Error("Invoice not found.");
+      if (!invoice) throw new UserError("Invoice not found.");
       if (
         invoice.status === "DRAFT" ||
         invoice.status === "CREDITED" ||
         invoice.status === "CANCELLED"
       ) {
-        throw new Error("Only issued, open invoices take payments.");
+        throw new UserError("Only issued, open invoices take payments.");
       }
 
       const balance = invoice.totalPaisa - invoice.paidPaisa;
       if (amountPaisa > balance) {
-        throw new Error("Payment is more than the balance.");
+        throw new UserError("Payment is more than the balance.");
       }
 
       await tx.payment.create({

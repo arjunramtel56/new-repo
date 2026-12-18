@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
 
   const order = await prisma.order.findUnique({
     where: { id: decoded.transaction_uuid },
-    include: { business: true },
+    include: { business: true, payments: true },
   });
   if (!order) {
     return NextResponse.redirect(new URL("/?error=Order%20not%20found", request.url));
@@ -27,6 +27,9 @@ export async function GET(request: NextRequest) {
     );
   }
 
+  if (order.payments.some((payment) => payment.status === "PAID")) {
+    return NextResponse.redirect(orderUrl);
+  }
   if (decoded.status !== "COMPLETE") return NextResponse.redirect(orderUrl);
 
   // The callback must carry a good eSewa signature. A missing signature is a

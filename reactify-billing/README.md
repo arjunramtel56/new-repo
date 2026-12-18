@@ -84,6 +84,31 @@ Coolify and Docker. See `docs/06-deployment.md` for the required environment
 variables, deploy steps, the health check (`/api/health`) and the production
 seed rules (`ADMIN_EMAIL`, `ADMIN_PASSWORD`).
 
+### Start on Windows
+
+`npm start` runs `next start` and works in Windows Command Prompt and
+PowerShell. It does not use shell variables. Build first, then start:
+
+```bat
+npm run build
+npm start
+```
+
+To use another port in Command Prompt:
+
+```bat
+set PORT=3100 && npm start
+```
+
+To use another port in PowerShell:
+
+```powershell
+$env:PORT=3100; npm start
+```
+
+Linux and Docker still start the app with `next start`. On Linux or macOS,
+use `PORT=3100 npm start` locally.
+
 ## Self-host with Docker
 
 ```

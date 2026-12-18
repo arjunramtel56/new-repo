@@ -1,22 +1,26 @@
 export type DeliveryZoneOption = {
-  id: string;
-  name: string;
   districts: string[];
   chargePaisa: number;
   freeAbovePaisa: number | null;
 };
 
-export function findDeliveryZone(zones: DeliveryZoneOption[], district: string) {
-  const key = district.trim().toLowerCase();
-  if (!key) return null;
-  return zones.find((zone) =>
-    zone.districts.some((name) => name.trim().toLowerCase() === key),
-  ) ?? null;
+function chargeWithFreeDelivery(
+  chargePaisa: number,
+  freeAbovePaisa: number | null,
+  subtotalPaisa: number,
+) {
+  if (freeAbovePaisa !== null && subtotalPaisa >= freeAbovePaisa) return 0;
+  return Math.max(0, chargePaisa);
 }
 
-function zoneDeliveryCharge(zone: DeliveryZoneOption, subtotalPaisa: number) {
-  if (zone.freeAbovePaisa !== null && subtotalPaisa >= zone.freeAbovePaisa) return 0;
-  return Math.max(0, zone.chargePaisa);
+function findDeliveryZone(zones: DeliveryZoneOption[], district: string) {
+  const key = district.trim().toLowerCase();
+  if (!key) return null;
+  return (
+    zones.find((zone) =>
+      zone.districts.some((name) => name.trim().toLowerCase() === key),
+    ) ?? null
+  );
 }
 
 export function districtChoices(zones: DeliveryZoneOption[]) {
@@ -42,9 +46,14 @@ export function deliveryChargeForDistrict(
   fallback: { chargePaisa: number; freeAbovePaisa: number | null },
 ): number | null {
   if (zones.length === 0) {
-    if (fallback.freeAbovePaisa !== null && subtotalPaisa >= fallback.freeAbovePaisa) return 0;
-    return Math.max(0, fallback.chargePaisa);
+    return chargeWithFreeDelivery(
+      fallback.chargePaisa,
+      fallback.freeAbovePaisa,
+      subtotalPaisa,
+    );
   }
   const zone = findDeliveryZone(zones, district);
-  return zone ? zoneDeliveryCharge(zone, subtotalPaisa) : null;
+  return zone
+    ? chargeWithFreeDelivery(zone.chargePaisa, zone.freeAbovePaisa, subtotalPaisa)
+    : null;
 }
