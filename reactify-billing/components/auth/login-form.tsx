@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
+// Demo users exist only in local development. Production seed skips them.
+const SHOW_DEMO_ACCOUNTS = process.env.NODE_ENV !== "production";
 const DEMO = [
   { label: "Owner demo", email: "owner@demo.np", password: "Owner@12345" },
   { label: "Super admin", email: "admin@reactify.np", password: "Admin@12345" },
@@ -80,27 +82,29 @@ export function LoginForm({ next }: { next: string }) {
         </Button>
       </form>
 
-      <div className="rounded-lg border bg-slate-50 p-3">
-        <p className="mb-2 text-xs font-medium text-slate-600">
-          Try a demo account
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {DEMO.map((account) => (
-            <Button
-              key={account.email}
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setEmail(account.email);
-                setPassword(account.password);
-              }}
-            >
-              {account.label}
-            </Button>
-          ))}
+      {SHOW_DEMO_ACCOUNTS ? (
+        <div className="rounded-lg border bg-slate-50 p-3">
+          <p className="mb-2 text-xs font-medium text-slate-600">
+            Try a demo account
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {DEMO.map((account) => (
+              <Button
+                key={account.email}
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setEmail(account.email);
+                  setPassword(account.password);
+                }}
+              >
+                {account.label}
+              </Button>
+            ))}
+          </div>
         </div>
-      </div>
+      ) : null}
     </div>
   );
 }

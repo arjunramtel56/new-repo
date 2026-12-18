@@ -9,27 +9,45 @@ export function BrandMark({ inverted = false, className }: BrandMarkProps) {
   return (
     <span
       className={cn(
-        "flex size-8 shrink-0 items-center justify-center rounded-lg",
-        inverted ? "bg-white text-emerald-800" : "bg-emerald-700 text-white",
+        "flex size-9 shrink-0 items-center justify-center rounded-xl shadow-sm",
+        inverted
+          ? "bg-white text-emerald-800"
+          : "bg-gradient-to-br from-emerald-600 to-emerald-800 text-white",
         className,
       )}
     >
       <svg
-        viewBox="0 0 24 24"
+        viewBox="0 0 32 32"
         fill="none"
         aria-hidden="true"
-        className="size-5"
+        className="size-6"
       >
         <path
-          d="M6.5 3.5h8.2L18 6.8v12.3l-2-1.2-2 1.2-2-1.2-2 1.2-1.9-1.2-1.6 1.2V5.5a2 2 0 0 1 2-2Z"
+          d="M9 5.5h10.2L24 10v13.8l-2.4-1.5-2.4 1.5-2.4-1.5-2.4 1.5-2.4-1.5-2.4 1.5V9A3.5 3.5 0 0 1 9 5.5Z"
+          fill="currentColor"
+          fillOpacity="0.16"
           stroke="currentColor"
-          strokeWidth="1.7"
+          strokeWidth="1.9"
           strokeLinejoin="round"
         />
         <path
-          d="M9 8.5h5.5M9 12h6M9 15.5h3.5"
+          d="M19 5.7V10h4.8"
           stroke="currentColor"
           strokeWidth="1.7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path
+          d="m12.3 15 2.6 2.7 5.1-5.6"
+          stroke="currentColor"
+          strokeWidth="2.1"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M12.3 20.4h4.3"
+          stroke="currentColor"
+          strokeWidth="1.9"
           strokeLinecap="round"
         />
       </svg>
@@ -49,7 +67,7 @@ export function BrandLogo({
   textClassName,
 }: BrandLogoProps) {
   return (
-    <span className={cn("flex items-center gap-2", className)}>
+    <span className={cn("flex items-center gap-2.5", className)}>
       <BrandMark inverted={inverted} />
       <span
         className={cn(
