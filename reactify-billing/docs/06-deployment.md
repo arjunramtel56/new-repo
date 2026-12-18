@@ -49,13 +49,36 @@ them before the first build, and rebuild after a change.
 3. **Apex to www.** `proxy.ts` sends
    `https://digitalbillingsystem.reactifysofttech.com.np` to `www...` with a
    308 redirect in production, so login cookies live on one host.
-4. **Health check.** `GET /api/health` runs `SELECT 1` and returns
-   `{"ok":true,"database":"up"}` with 200, or 503 when the database is down.
+4. **Health check.** `GET /api/health` is a liveness check. It returns
+   `{"ok":true}` with 200 and does not touch the database, so a database
+   outage does not make the host restart the container.
+4b. **Startup env check.** `instrumentation.ts` prints the names of missing
+   required variables (`DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`)
+   and keeps the server running. It does not exit, so hosts such as Coolify do
+   not restart the container in a loop.
 5. **Safe seed.** `prisma/seed.ts` needs `ADMIN_PASSWORD` in production and
    skips the demo shop and demo users unless `SEED_DEMO=true`. Plans, the Super
    Admin and the default site text still get created.
 6. **Env example.** `.env.production.example` lists every variable with no
    secrets.
+
+## Vercel deployment
+
+1. Import `arjunramtel56/new-repo` in Vercel.
+2. Set **Root Directory** to `reactify-billing`. The repo root has no
+   `package.json`; without this setting the build fails.
+3. Framework preset: Next.js. Node.js version: 22.x. Build command
+   `npm run build`, output handled by Next.js.
+4. Add the environment variables from the table above for Production and
+   Preview. Use the real deployment URL in `BETTER_AUTH_URL` and
+   `NEXT_PUBLIC_APP_URL`. Use a database URL that is reachable from the
+   internet, with SSL if the provider needs it (a pooled URL is best for
+   serverless).
+5. Apply migrations once before the first deploy: run
+   `npx prisma migrate deploy` with `DATABASE_URL` set. The build and start
+   commands do not migrate or seed.
+6. Deploy. The first Super Admin comes from `npx prisma db seed` with
+   `ADMIN_EMAIL` and `ADMIN_PASSWORD` set.
 
 ## Deploy steps
 

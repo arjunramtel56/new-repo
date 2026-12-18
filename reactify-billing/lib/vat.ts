@@ -108,3 +108,16 @@ export function calcTotals({
     vatLines,
   };
 }
+
+// Client-facing invoice: 60% of the invoice total is taxable and 40% is
+// non-taxable. The two parts always add up to the exact stored total.
+export const CLIENT_TAXABLE_SHARE_BP = 6000;
+
+export function splitClientInvoiceTax(totalPaisa: number): {
+  taxablePaisa: number;
+  nonTaxablePaisa: number;
+} {
+  const total = Math.max(0, Math.round(totalPaisa));
+  const taxablePaisa = Math.round((total * CLIENT_TAXABLE_SHARE_BP) / 10000);
+  return { taxablePaisa, nonTaxablePaisa: total - taxablePaisa };
+}
