@@ -9,6 +9,7 @@ import { amountInWords } from "@/lib/nepal/currency";
 import { calcTotals } from "@/lib/vat";
 import { Barcode } from "@/components/billing/barcode";
 import { PrintButton } from "@/components/billing/print-button";
+import { safeImageUrl } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -105,6 +106,7 @@ export default async function InvoicePrintPage({
     vatRateBp: invoice.vatRateBp,
   });
   const vatLines = totals.vatLines;
+  const logoUrl = safeImageUrl(organization.logo);
 
   return (
     <div className="mx-auto w-full space-y-4">
@@ -199,6 +201,14 @@ export default async function InvoicePrintPage({
         ) : null}
 
         <div className="text-center">
+          {logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={logoUrl}
+              alt={organization.name}
+              className="mx-auto mb-1 h-12 w-auto max-w-[60%] object-contain"
+            />
+          ) : null}
           <p className="text-base font-bold">{organization.name}</p>
           {organization.address ? <p>{organization.address}</p> : null}
           {organization.phone ? <p>Phone: {organization.phone}</p> : null}

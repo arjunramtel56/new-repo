@@ -83,6 +83,55 @@ export default async function BusinessSettingsPage({
               <Input id="address" name="address" defaultValue={organization.address ?? ""} />
             </div>
 
+            <div className="space-y-2">
+              <Label htmlFor="logo">Logo URL (optional)</Label>
+              <Input
+                id="logo"
+                name="logo"
+                type="url"
+                placeholder="https://your-site.com/logo.png"
+                defaultValue={organization.logo ?? ""}
+              />
+              <p className="text-xs text-muted-foreground">
+                Shows on your invoices. Use an https link or a path that starts with /.
+              </p>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="registrationNumber">Registration no. (optional)</Label>
+                <Input
+                  id="registrationNumber"
+                  name="registrationNumber"
+                  defaultValue={organization.registrationNumber ?? ""}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="vatNumber">VAT no. (optional)</Label>
+                <Input
+                  id="vatNumber"
+                  name="vatNumber"
+                  defaultValue={organization.vatNumber ?? ""}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="ecommerceListingNo">E-commerce listing no. (optional)</Label>
+                <Input
+                  id="ecommerceListingNo"
+                  name="ecommerceListingNo"
+                  defaultValue={organization.ecommerceListingNo ?? ""}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="grievanceContact">Grievance contact (optional)</Label>
+                <Input
+                  id="grievanceContact"
+                  name="grievanceContact"
+                  defaultValue={organization.grievanceContact ?? ""}
+                />
+              </div>
+            </div>
+
             <label className="flex items-center gap-2 text-sm">
               <input
                 type="checkbox"

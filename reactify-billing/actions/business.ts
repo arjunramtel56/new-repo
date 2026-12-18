@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { nprToPaisa } from "@/lib/money";
 import { requireBusiness, requireOwner } from "@/lib/tenant";
+import { safeImageUrl } from "@/lib/utils";
 
 function text(formData: FormData, key: string) {
   return String(formData.get(key) ?? "").trim();
@@ -30,15 +31,27 @@ export async function updateBusiness(formData: FormData) {
     );
   }
 
+  const logoInput = text(formData, "logo");
+  if (logoInput && !safeImageUrl(logoInput)) {
+    redirect(
+      "/dashboard/settings/business?error=Logo%20must%20be%20an%20https%20link%20or%20a%20path%20that%20starts%20with%20%2F.",
+    );
+  }
+
   await prisma.organization.update({
     where: { id: organization.id },
     data: {
       name: text(formData, "name") || organization.name,
       businessType,
+      logo: safeImageUrl(logoInput),
       panNumber: text(formData, "panNumber") || null,
       vatRegistered: formData.get("vatRegistered") !== null,
       phone: text(formData, "phone") || null,
       address: text(formData, "address") || null,
+      registrationNumber: text(formData, "registrationNumber") || null,
+      vatNumber: text(formData, "vatNumber") || null,
+      ecommerceListingNo: text(formData, "ecommerceListingNo") || null,
+      grievanceContact: text(formData, "grievanceContact") || null,
     },
   });
 
@@ -75,16 +88,15 @@ export async function updateStorefront(formData: FormData) {
 }
 
 export async function switchActiveBusiness(formData: FormData) {
-  const { organization } = await requireBusiness();
+  const { organization, session } = await requireBusiness();
   const target = text(formData, "organizationId");
   if (!target || target === organization.id) redirect("/dashboard");
 
   const member = await prisma.member.findFirst({
-    where: { organizationId: target, userId: (await requireBusiness()).session.user.id },
+    where: { organizationId: target, userId: session.user.id },
   });
   if (!member) redirect("/dashboard");
 
-  const session = (await requireBusiness()).session;
   await prisma.session.update({
     where: { id: session.session.id },
     data: { activeOrganizationId: target },
